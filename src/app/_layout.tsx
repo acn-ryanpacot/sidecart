@@ -1,6 +1,5 @@
 import '@/shared/i18n';
 
-import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -9,33 +8,31 @@ import { ActivityIndicator, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { loadSettings } from '@/features/settings/services/settingsService';
-import { openAppDatabase } from '@/shared/db/expoClient';
-import { migrations } from '@/shared/db/migrations';
+import { initAppDatabase } from '@/shared/db/expoClient';
 import { seedCategories } from '@/shared/db/repositories/categoriesRepo';
 import { logger } from '@/shared/lib/logger';
 import { AppText, Button } from '@/shared/ui/primitives';
 import { spacing, useTheme } from '@/shared/ui/theme';
-
-const db = openAppDatabase();
 
 export const unstable_settings = { anchor: 'index' };
 
 export default function RootLayout() {
   const { t } = useTranslation();
   const { colors, dark } = useTheme();
-  const { success, error } = useMigrations(db, migrations);
   const [ready, setReady] = useState(false);
   const [initError, setInitError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!success) return;
     let alive = true;
     (async () => {
+      await initAppDatabase();
       await seedCategories();
       await loadSettings();
     })()
-      .then(() => alive && setReady(true))
+      .then(() => {
+        if (alive) setReady(true);
+      })
       .catch((e: unknown) => {
         logger.error('App init failed', e);
         if (alive) setInitError(e);
@@ -43,13 +40,9 @@ export default function RootLayout() {
     return () => {
       alive = false;
     };
-  }, [success, attempt]);
+  }, [attempt]);
 
-  useEffect(() => {
-    if (error) logger.error('Migration failed', error);
-  }, [error]);
-
-  if (error || initError) {
+  if (initError) {
     return (
       <View
         style={{

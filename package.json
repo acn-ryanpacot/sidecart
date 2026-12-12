@@ -59,7 +59,8 @@
     "test:coverage": "jest --coverage",
     "format": "prettier --write .",
     "db:generate": "drizzle-kit generate",
-    "ci": "npm run lint && npm run typecheck && npm run test:coverage"
+    "ci": "npm run lint && npm run typecheck && npm run test:coverage",
+    "web:isolated": "node scripts/web-isolated.js"
   },
   "private": true
 }

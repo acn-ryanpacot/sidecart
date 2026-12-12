@@ -80,6 +80,11 @@ approved by the product owner on 2026-12-12 before Phase 1 started.
 - **Tests on Node's built-in SQLite (D3):** `better-sqlite3` needs a native build that npm 11
   blocks by default on this machine, so repository and service tests run the same Drizzle schema
   and migration SQL on `node:sqlite` (Node 24) through Drizzle's `sqlite-proxy` driver.
+- **Async database start-up:** the root layout awaits `initAppDatabase()` (open, pragmas,
+  migrations, category seed, settings) behind a splash state with an error-and-retry screen. On web
+  the database is opened with `openDatabaseAsync` first so the SQLite worker is ready.
+- **Web preview:** `scripts/web-isolated.js` adds COOP/COEP headers in front of the dev server so
+  the SQLite web worker can run. Web is a developer convenience, not a release target.
 - **Drizzle version:** stable `drizzle-orm` 0.45 / `drizzle-kit` 0.31 rather than the 1.0 RC.
 - **Charts (D4):** `victory-native` when charts arrive in Phase 3. Not installed yet.
 - **Scan button:** present on the run screen with a "coming in the next update" message, so the

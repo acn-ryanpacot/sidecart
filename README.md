@@ -28,6 +28,11 @@ npm run android    # start and open on a connected Android device/emulator
 
 Phase 1 uses only modules bundled in Expo Go, so you can also scan the QR code with Expo Go.
 
+**Web preview (for quick UI checks only):** expo-sqlite on web needs `SharedArrayBuffer`, which
+browsers only allow on cross-origin-isolated pages. Run `npm run web` (port 8081) and, in a second
+terminal, `npm run web:isolated`, then open http://localhost:8082. Android is the target platform;
+web is not shipped.
+
 ## Test
 
 ```bash
