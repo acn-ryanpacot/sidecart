@@ -152,7 +152,10 @@ export async function listCompletedAtStore(
     .where(and(eq(runs.storeId, storeId), eq(runs.status, 'completed'), isNull(runs.deletedAt)))
     .orderBy(desc(runs.completedAt))
     .limit(limit);
-  return rows.map((r) => ({ budgetMinor: r.budgetMinor, actualTotalMinor: r.actualTotalMinor ?? 0 }));
+  return rows.map((r) => ({
+    budgetMinor: r.budgetMinor,
+    actualTotalMinor: r.actualTotalMinor ?? 0,
+  }));
 }
 
 export interface SavingsStats {

@@ -90,3 +90,21 @@ export function minorToInputString(amount: Minor, currency: string): string {
 export function majorToMinor(major: number, currency: string): Minor {
   return Math.round(major * 10 ** currencyDigits(currency));
 }
+
+/** Parses a percentage like "12" or "8.25" into basis points (max 2 decimals, 0–maxBps). */
+export function parsePercentBps(text: string, maxBps = 10_000): number | null {
+  const cleaned = text.trim().replace('%', '').replace(',', '.');
+  if (!/^\d+(\.\d{0,2})?$/.test(cleaned)) return null;
+  const [whole = '0', frac = ''] = cleaned.split('.');
+  const bps = Number(whole) * 100 + Number(frac.padEnd(2, '0') || '0');
+  return bps <= maxBps ? bps : null;
+}
+
+/** 825 → "8.25", 1200 → "12". */
+export function bpsToPercentString(bps: number): string {
+  const whole = Math.floor(bps / 100);
+  const frac = String(bps % 100)
+    .padStart(2, '0')
+    .replace(/0+$/, '');
+  return frac ? `${whole}.${frac}` : String(whole);
+}

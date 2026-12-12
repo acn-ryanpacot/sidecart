@@ -1,7 +1,8 @@
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo',
-  setupFiles: ['<rootDir>/src/test/setup.ts'],
+  testTimeout: 20000,
+  setupFiles: ['<rootDir>/src/test/setup.ts', 'react-native-gesture-handler/jestSetup'],
   testPathIgnorePatterns: ['/node_modules/', '/maestro/'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',

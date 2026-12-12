@@ -1,0 +1,60 @@
+# First launch to first completed run (Phase 1 acceptance).
+# Run: maestro test maestro/first-run.yaml   (needs a dev build installed on a device/emulator)
+appId: com.sqd.sidecart
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: onboarding-currency
+- tapOn:
+    id: onboarding-currency-input
+- eraseText
+- inputText: PHP
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: store-name
+- inputText: SM Supermarket
+- tapOn:
+    id: onboarding-finish
+- assertVisible: Ready for your first side quest?
+- tapOn:
+    id: start-run
+# Budget ₱500 on the keypad
+- tapOn:
+    id: key-5
+- tapOn:
+    id: key-0
+- tapOn:
+    id: key-0
+- tapOn:
+    id: start-run-confirm
+- assertVisible:
+    id: run-screen
+# Add 10 items manually, remaining budget updates after each
+- repeat:
+    times: 10
+    commands:
+      - tapOn:
+          id: add-item
+      - tapOn:
+          id: item-price
+      - inputText: '12.50'
+      - tapOn:
+          id: item-add
+      - assertVisible:
+          id: remaining-budget
+- assertVisible: ₱375.00
+- tapOn:
+    id: finish-run
+- assertVisible:
+    id: checkout-screen
+- tapOn:
+    id: checkout-skip
+- assertVisible:
+    id: result-screen
+- tapOn:
+    id: result-home
+- assertVisible:
+    id: total-saved
+- assertVisible: SM Supermarket

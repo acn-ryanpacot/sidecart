@@ -1,0 +1,383 @@
+import { evaluateAlerts } from '@/domain/alerts';
+import {
+  budgetLevel,
+  budgetUsageBps,
+  isBudgetInflated,
+  remainingBudget,
+  suggestBudgets,
+  validateBudget,
+  type BudgetLevel,
+  type BudgetSuggestions,
+} from '@/domain/budget';
+import {
+  lineGrossMinor,
+  lineTotalMinor,
+  validateLine,
+  type LineInput,
+  type PricingMode,
+  type WeightUnit,
+} from '@/domain/lineItems';
+import { computeCheckout, canFinishRun, type CheckoutResult } from '@/domain/savings';
+import { localDateKey } from '@/domain/time';
+import { computeRunTotals, type RunTotals } from '@/domain/totals';
+import { SAVINGS_CAP_BPS } from '@/features/levels/levels.config';
+import { getDatabase, withTransaction } from '@/shared/db/database';
+import * as cart from '@/shared/db/repositories/cartItemsRepo';
+import * as productsRepo from '@/shared/db/repositories/productsRepo';
+import * as runsRepo from '@/shared/db/repositories/runsRepo';
+import * as storesRepo from '@/shared/db/repositories/storesRepo';
+import type { CartItem, Store } from '@/shared/db/schema';
+import { deviceTimeZone, now } from '@/shared/lib/clock';
+import { AppError } from '@/shared/lib/errors';
+import { notifyDataChanged } from '@/shared/state/dataStore';
+import { currentSettings } from '@/shared/state/settingsStore';
+
+export interface ItemDraft {
+  name: string | null;
+  unitPriceMinor: number;
+  pricingMode: PricingMode;
+  quantity: number;
+  weightUnit: WeightUnit | null;
+  weightMilli: number | null;
+  discountMinor: number;
+  discountPercentBps: number | null;
+  isTaxable: boolean;
+  categoryId: string | null;
+  productId?: string | null;
+}
+
+export interface RunLine extends CartItem {
+  grossMinor: number;
+  lineTotalMinor: number;
+}
+
+export interface RunView {
+  run: runsRepo.RunWithStore;
+  items: RunLine[];
+  totals: RunTotals;
+  remainingMinor: number;
+  usageBps: number;
+  level: BudgetLevel;
+}
+
+export interface MutationResult {
+  view: RunView;
+  /** Alert thresholds (bps) crossed by this change. */
+  newlyCrossed: number[];
+}
+
+export function toLineInput(item: Pick<CartItem, keyof LineInput>): LineInput {
+  return {
+    pricingMode: item.pricingMode,
+    unitPriceMinor: item.unitPriceMinor,
+    quantity: item.quantity,
+    weightMilli: item.weightMilli,
+    discountMinor: item.discountMinor,
+    discountPercentBps: item.discountPercentBps,
+    isTaxable: item.isTaxable,
+  };
+}
+
+function buildView(run: runsRepo.RunWithStore, items: CartItem[]): RunView {
+  const totals = computeRunTotals({
+    items: items.map(toLineInput),
+    couponMinor: run.couponMinor,
+    taxRateBps: run.taxRateBps,
+    taxIncluded: run.taxIncluded,
+  });
+  const thresholds = currentSettings().alertThresholdsBps;
+  return {
+    run,
+    items: items.map((i) => ({
+      ...i,
+      grossMinor: lineGrossMinor(toLineInput(i)),
+      lineTotalMinor: lineTotalMinor(toLineInput(i)),
+    })),
+    totals,
+    remainingMinor: remainingBudget(run.budgetMinor, totals.estimatedTotal),
+    usageBps: budgetUsageBps(run.budgetMinor, totals.estimatedTotal),
+    level: budgetLevel(run.budgetMinor, totals.estimatedTotal, thresholds),
+  };
+}
+
+async function requireRun(runId: string): Promise<runsRepo.RunWithStore> {
+  const run = await runsRepo.getRun(runId);
+  if (!run || run.deletedAt !== null) throw new AppError('runNotFound');
+  return run;
+}
+
+async function requireActiveRun(runId: string): Promise<runsRepo.RunWithStore> {
+  const run = await requireRun(runId);
+  if (run.status !== 'active') throw new AppError('runNotActive');
+  return run;
+}
+
+export async function getActiveRun(): Promise<runsRepo.RunWithStore | undefined> {
+  return runsRepo.getActiveRun();
+}
+
+export async function getRunView(runId: string): Promise<RunView> {
+  const run = await requireRun(runId);
+  return buildView(run, await cart.listItems(runId));
+}
+
+/** Recomputes totals and alert state and saves them on the run row. */
+async function recalc(runId: string): Promise<MutationResult> {
+  const run = await requireRun(runId);
+  const view = buildView(run, await cart.listItems(runId));
+  const { newlyCrossed, firedMask } = evaluateAlerts(
+    view.usageBps,
+    run.firedAlertsMask,
+    currentSettings().alertThresholdsBps,
+  );
+  await runsRepo.updateRun(runId, {
+    subtotalMinor: view.totals.subtotal,
+    taxMinor: view.totals.tax,
+    estimatedTotalMinor: view.totals.estimatedTotal,
+    firedAlertsMask: firedMask,
+  });
+  const updated = { ...run, firedAlertsMask: firedMask };
+  return { view: { ...view, run: updated }, newlyCrossed };
+}
+
+export interface StartRunContext {
+  stores: Store[];
+  defaultStoreId: string | null;
+  activeRunId: string | null;
+}
+
+export async function getStartRunContext(): Promise<StartRunContext> {
+  const [stores, mru, active] = await Promise.all([
+    storesRepo.listStores(),
+    storesRepo.mostRecentlyUsedStoreId(),
+    runsRepo.getActiveRun(),
+  ]);
+  const defaultStoreId =
+    (mru && stores.some((s) => s.id === mru) ? mru : null) ??
+    stores.find((s) => s.isDefault)?.id ??
+    stores[0]?.id ??
+    null;
+  return { stores, defaultStoreId, activeRunId: active?.id ?? null };
+}
+
+export async function getBudgetSuggestions(storeId: string): Promise<BudgetSuggestions> {
+  return suggestBudgets(await runsRepo.listCompletedAtStore(storeId, 5));
+}
+
+export async function checkBudgetInflated(storeId: string, budgetMinor: number): Promise<boolean> {
+  return isBudgetInflated(budgetMinor, await runsRepo.listCompletedAtStore(storeId, 5));
+}
+
+export async function startRun(storeId: string, budgetMinor: number): Promise<string> {
+  if (validateBudget(budgetMinor)) throw new AppError('budgetInvalid');
+  if (await runsRepo.getActiveRun()) throw new AppError('activeRunExists');
+  const store = await storesRepo.getStore(storeId);
+  if (!store || store.deletedAt !== null) throw new AppError('storeMissing');
+  const startedAt = now();
+  const timeZone = deviceTimeZone();
+  const run = await runsRepo.createRun({
+    storeId,
+    budgetMinor,
+    currency: currentSettings().currency,
+    timeZone,
+    localDate: localDateKey(startedAt, timeZone),
+    taxRateBps: store.taxRateBps,
+    taxIncluded: store.taxIncluded,
+    startedAt,
+  });
+  notifyDataChanged();
+  return run.id;
+}
+
+function draftToLine(draft: ItemDraft): LineInput {
+  return {
+    pricingMode: draft.pricingMode,
+    unitPriceMinor: draft.unitPriceMinor,
+    quantity: draft.pricingMode === 'each' ? draft.quantity : 1,
+    weightMilli: draft.pricingMode === 'weight' ? draft.weightMilli : null,
+    discountMinor: draft.discountMinor,
+    discountPercentBps: draft.discountPercentBps,
+    isTaxable: draft.isTaxable,
+  };
+}
+
+/** Links a named item to a product and remembers its price at this store. */
+async function rememberProduct(
+  run: runsRepo.RunWithStore,
+  draft: ItemDraft,
+): Promise<string | null> {
+  const name = draft.name?.trim();
+  if (!name) return null;
+  const product = await productsRepo.upsertUserProduct(name, draft.categoryId);
+  await productsRepo.recordPrice({
+    productId: product.id,
+    storeId: run.storeId,
+    unitPriceMinor: draft.unitPriceMinor,
+    pricingMode: draft.pricingMode,
+    weightUnit: draft.pricingMode === 'weight' ? draft.weightUnit : null,
+    currency: run.currency,
+    observedAt: now(),
+  });
+  return product.id;
+}
+
+export async function addItem(runId: string, draft: ItemDraft): Promise<MutationResult> {
+  const line = draftToLine(draft);
+  if (validateLine(line)) throw new AppError('itemInvalid');
+  const db = getDatabase();
+  const result = await withTransaction(db, async () => {
+    const run = await requireActiveRun(runId);
+    const productId = await rememberProduct(run, draft);
+    await cart.insertItem({
+      runId,
+      productId,
+      name: draft.name?.trim() || null,
+      ...line,
+      weightUnit: draft.pricingMode === 'weight' ? draft.weightUnit : null,
+      categoryId: draft.categoryId,
+      addedVia: 'manual',
+      listItemId: null,
+    });
+    return recalc(runId);
+  });
+  notifyDataChanged();
+  return result;
+}
+
+export async function updateItem(itemId: string, draft: ItemDraft): Promise<MutationResult> {
+  const line = draftToLine(draft);
+  if (validateLine(line)) throw new AppError('itemInvalid');
+  const db = getDatabase();
+  const result = await withTransaction(db, async () => {
+    const existing = await cart.getItem(itemId);
+    if (!existing) throw new AppError('itemInvalid');
+    const run = await requireActiveRun(existing.runId);
+    const productId = (await rememberProduct(run, draft)) ?? existing.productId;
+    await cart.updateItem(itemId, {
+      productId,
+      name: draft.name?.trim() || null,
+      ...line,
+      weightUnit: draft.pricingMode === 'weight' ? draft.weightUnit : null,
+      categoryId: draft.categoryId,
+    });
+    return recalc(existing.runId);
+  });
+  notifyDataChanged();
+  return result;
+}
+
+export async function removeItem(itemId: string): Promise<MutationResult> {
+  const existing = await cart.getItem(itemId);
+  if (!existing) throw new AppError('itemInvalid');
+  await requireActiveRun(existing.runId);
+  await cart.softDeleteItem(itemId);
+  const result = await recalc(existing.runId);
+  notifyDataChanged();
+  return result;
+}
+
+export async function restoreItem(itemId: string): Promise<MutationResult> {
+  const existing = await cart.getItem(itemId);
+  if (!existing) throw new AppError('itemInvalid');
+  await requireActiveRun(existing.runId);
+  await cart.restoreItem(itemId);
+  const result = await recalc(existing.runId);
+  notifyDataChanged();
+  return result;
+}
+
+export async function setCoupon(runId: string, couponMinor: number): Promise<MutationResult> {
+  if (!Number.isInteger(couponMinor) || couponMinor < 0) throw new AppError('itemInvalid');
+  await requireActiveRun(runId);
+  await runsRepo.updateRun(runId, { couponMinor });
+  const result = await recalc(runId);
+  notifyDataChanged();
+  return result;
+}
+
+export interface FinishResult extends CheckoutResult {
+  runId: string;
+  budgetMinor: number;
+  lifetimeBeforeMinor: number;
+  lifetimeAfterMinor: number;
+}
+
+export async function finishRun(
+  runId: string,
+  enteredActualMinor: number | null,
+): Promise<FinishResult> {
+  const db = getDatabase();
+  const result = await withTransaction(db, async () => {
+    const run = await requireActiveRun(runId);
+    if (!canFinishRun(await cart.countItems(runId))) throw new AppError('emptyRun');
+    const { view } = await recalc(runId);
+    const before = await runsRepo.getSavingsStats();
+    const checkout = computeCheckout(
+      run.budgetMinor,
+      view.totals.estimatedTotal,
+      enteredActualMinor,
+      SAVINGS_CAP_BPS,
+    );
+    await runsRepo.updateRun(runId, {
+      status: 'completed',
+      completedAt: now(),
+      actualTotalMinor: checkout.actualTotalMinor,
+      savingsMinor: checkout.savingsMinor,
+      creditedSavingsMinor: checkout.creditedSavingsMinor,
+    });
+    const after = await runsRepo.getSavingsStats();
+    return {
+      ...checkout,
+      runId,
+      budgetMinor: run.budgetMinor,
+      lifetimeBeforeMinor: before.lifetimeMinor,
+      lifetimeAfterMinor: after.lifetimeMinor,
+    };
+  });
+  notifyDataChanged();
+  return result;
+}
+
+export async function abandonRun(runId: string): Promise<void> {
+  await requireActiveRun(runId);
+  await runsRepo.updateRun(runId, { status: 'abandoned', completedAt: now() });
+  notifyDataChanged();
+}
+
+export interface ProductSuggestion {
+  productId: string;
+  name: string;
+  categoryId: string | null;
+  lastPrice: {
+    unitPriceMinor: number;
+    pricingMode: PricingMode;
+    weightUnit: WeightUnit | null;
+    observedAt: number;
+  } | null;
+}
+
+/** Autocomplete with the remembered price at this run's store only. */
+export async function suggestProducts(
+  query: string,
+  storeId: string,
+): Promise<ProductSuggestion[]> {
+  const found = await productsRepo.searchProducts(query);
+  return Promise.all(
+    found.map(async (p) => {
+      const price = await productsRepo.latestPrice(p.id, storeId);
+      return {
+        productId: p.id,
+        name: p.displayName,
+        categoryId: p.categoryId,
+        lastPrice: price
+          ? {
+              unitPriceMinor: price.unitPriceMinor,
+              pricingMode: price.pricingMode,
+              weightUnit: price.weightUnit,
+              observedAt: price.observedAt,
+            }
+          : null,
+      };
+    }),
+  );
+}

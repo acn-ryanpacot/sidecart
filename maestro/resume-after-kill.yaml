@@ -1,0 +1,34 @@
+# Killing the app mid-run and reopening it resumes the run with no data lost.
+# Assumes onboarding is done (run first-run.yaml first).
+appId: com.sqd.sidecart
+---
+- launchApp
+- tapOn:
+    id: start-run
+- tapOn:
+    id: key-3
+- tapOn:
+    id: key-0
+- tapOn:
+    id: key-0
+- tapOn:
+    id: start-run-confirm
+- tapOn:
+    id: add-item
+- tapOn:
+    id: item-name
+- inputText: Rice
+- tapOn:
+    id: item-price
+- inputText: '55'
+- tapOn:
+    id: item-add
+- assertVisible: Rice
+- stopApp
+- launchApp
+- assertVisible:
+    id: active-run-banner
+- tapOn:
+    id: active-run-banner
+- assertVisible: Rice
+- assertVisible: ₱245.00

@@ -1,0 +1,93 @@
+# Decisions
+
+Assumptions and trade-offs, newest phase last. Items tagged with review IDs (A1, B1…) were
+approved by the product owner on 2026-12-12 before Phase 1 started.
+
+## Product
+
+- **Name and tagline (A1):** SideCart, "Your shopping side quest". Android package and iOS bundle
+  ID: `com.sqd.sidecart` (permanent once uploaded to Google Play).
+- **Level names (A2):** Wanderer, Scout, Pathfinder, Strategist, Champion, Guildmaster. Defined in
+  `src/features/levels/levels.config.ts`; screens arrive in Phase 3.
+- **Century Club (A3):** replaces "$100 Club". ₱5,000 for PHP, 100 in other currencies.
+- **Target market:** Philippines first: currency PHP (2 decimals, centavos), metric weights,
+  `en-PH` formatting. All strings are English in `src/shared/i18n/en.json`.
+- **Platforms (D1):** Google Play first. iOS is a later milestone built from the same code with
+  EAS cloud builds (no Mac needed).
+- **One active run per device (E4).** Enforced by a partial unique index on `runs.status`.
+- **Household level 6 (E4, open):** not answered yet. Assumed only the household owner needs
+  level 6; members join free. Revisit in Phase 4b.
+
+## Savings and money
+
+- **Savings cap (B1):** positive savings credited toward lifetime savings and levels are capped
+  at 30% of the run's budget (`SAVINGS_CAP_BPS`). The run still records and shows the raw savings
+  (`savingsMinor`); the capped figure is `creditedSavingsMinor`. Losses are never capped.
+  "Total saved" on the dashboard is the sum of credited savings.
+- **Inflated-budget warning (B1):** when a store has at least 3 completed runs and the new budget
+  is more than 2× the average spend of the last 5, the start screen warns. It doesn't block.
+- **Zero-item checkout (B2):** blocked. The user adds an item or cancels the run.
+- **Level ratchet (B3):** `level_events` will hold the highest level ever reached so edits never
+  re-lock features (Phase 3). Badges are permanent.
+- **Minor units (B5):** money columns are named `…Minor` instead of `…Cents` because not every
+  currency has cents. Decimal places come from `Intl` per currency. Each run stores its currency.
+- **VAT-inclusive stores (PH):** stores have `taxIncluded` (default on for PHP). When on, the
+  estimated total is the sum of items and the VAT inside taxable items is shown for information:
+  `round_half_up(amount × rate / (1 + rate))`. When off, tax is added on top:
+  `round_half_up(taxable × rate)`. Rounding is on the sum, not per line.
+- **Coupons (C2):** a run-level coupon is capped at the subtotal and split between taxable and
+  non-taxable items in proportion to their subtotals, rounded half up.
+- **Weights (C3):** stored as integer thousandths (`weightMilli`): 1.25 kg → 1250. Line total
+  = `round_half_up(unitPrice × weightMilli / 1000)`.
+- **Run snapshots (C1):** each run copies the store's tax rate and tax mode at start and writes
+  subtotal, tax, estimated total, actual total, savings and credited savings onto the row, so
+  history never recalculates when a store changes.
+- **Lifetime and peak savings:** computed in one SQL query with a running-sum window, never
+  stored, so they can't drift.
+- **Category tax defaults (C5):** follow PH VAT: produce and meat & seafood default to
+  non-taxable, everything else taxable. Under VAT-inclusive pricing this only affects the
+  informational VAT figure, never the total.
+- **Maximum amount:** ₱10,000,000.00 (10⁹ minor units) for budgets and prices, which keeps every
+  intermediate integer far below `Number.MAX_SAFE_INTEGER`.
+
+## Data
+
+- **Timestamps (C7):** UTC epoch milliseconds. Each run also stores its IANA time zone and its
+  local start date (`localDate`, `YYYY-MM-DD`), used for the month filter and the run's date, so a
+  time-zone change mid-run doesn't move the run to another day.
+- **Put back (C8):** removing a cart item is a soft delete, so Undo restores the same row.
+- **Price memory:** manual items with a name create a user product (matched by normalized name)
+  and record one `price_memory` row per add/edit, per store. Autocomplete only pre-fills prices
+  from the current store.
+- **Quick-add (F3):** the name is optional. Unnamed items show as "Item N".
+- **Backup (E2):** JSON export of every table (including soft-deleted rows), versioned by format
+  and schema version. Restore validates the file with `zod`, replaces all data in one
+  transaction, and rejects backups from newer versions. CSV export has one row per item of
+  every completed or cancelled run.
+- **Seeded categories:** inserted on every launch if missing (idempotent by slug).
+- **Settings:** stored as JSON strings in the `settings` key-value table and mirrored in a Zustand
+  store for synchronous UI reads.
+
+## Architecture
+
+- **Routes in `src/app`:** Expo Router files are one-line re-exports of feature screens.
+- **Layers:** screens → hooks → services → repositories. ESLint `no-restricted-imports` blocks
+  database and Drizzle imports outside `shared/db`, services, tests and the root layout.
+- **Reactivity:** services bump a data version after every write; `useAsyncData` re-reads when it
+  changes. TanStack Query is deferred to Phase 2, where network lookups need it.
+- **Transactions:** Drizzle's transaction API differs between the sync (expo) and async (test)
+  drivers, so `withTransaction` issues `BEGIN`/`COMMIT`/`ROLLBACK` on the single connection.
+- **Tests on Node's built-in SQLite (D3):** `better-sqlite3` needs a native build that npm 11
+  blocks by default on this machine, so repository and service tests run the same Drizzle schema
+  and migration SQL on `node:sqlite` (Node 24) through Drizzle's `sqlite-proxy` driver.
+- **Drizzle version:** stable `drizzle-orm` 0.45 / `drizzle-kit` 0.31 rather than the 1.0 RC.
+- **Charts (D4):** `victory-native` when charts arrive in Phase 3. Not installed yet.
+- **Scan button:** present on the run screen with a "coming in the next update" message, so the
+  layout won't shift in Phase 2.
+- **Swipe to put back:** `ReanimatedSwipeable` from gesture-handler. A screen-reader action
+  "Put back" and a button in the item editor do the same thing.
+
+## Not in Phase 1
+
+Streaks, level card, chart, badges, goals, side quests, lists (Phase 3); scanning, Open Food
+Facts, duplicate-scan handling (Phase 2); everything in Phase 4.

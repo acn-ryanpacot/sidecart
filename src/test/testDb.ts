@@ -33,10 +33,9 @@ export function applyMigrations(
     for (const stmt of sqlText.split('--> statement-breakpoint')) {
       if (stmt.trim()) raw.exec(stmt);
     }
-    raw.prepare('INSERT INTO __drizzle_migrations (tag, created_at) VALUES (?, ?)').run(
-      entry.tag,
-      entry.when,
-    );
+    raw
+      .prepare('INSERT INTO __drizzle_migrations (tag, created_at) VALUES (?, ?)')
+      .run(entry.tag, entry.when);
     raw.exec('COMMIT');
   }
 }

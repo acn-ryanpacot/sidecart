@@ -1,10 +1,12 @@
 import {
   applyBps,
+  bpsToPercentString,
   currencyDigits,
   majorToMinor,
   MAX_AMOUNT_MINOR,
   minorToInputString,
   parseMoneyInput,
+  parsePercentBps,
   roundHalfUpDiv,
 } from '../money';
 
@@ -81,5 +83,22 @@ describe('minorToInputString / majorToMinor', () => {
     expect(minorToInputString(500, 'JPY')).toBe('500');
     expect(majorToMinor(1250, 'PHP')).toBe(125000);
     expect(majorToMinor(25, 'JPY')).toBe(25);
+  });
+});
+
+describe('percent parsing', () => {
+  it('parses to basis points', () => {
+    expect(parsePercentBps('12')).toBe(1200);
+    expect(parsePercentBps('8.25%')).toBe(825);
+    expect(parsePercentBps('0,5')).toBe(50);
+    expect(parsePercentBps('100')).toBe(10000);
+    expect(parsePercentBps('100.01')).toBeNull();
+    expect(parsePercentBps('150', 20000)).toBe(15000);
+    expect(parsePercentBps('1.234')).toBeNull();
+    expect(parsePercentBps('')).toBeNull();
+    expect(parsePercentBps('abc')).toBeNull();
+    expect(bpsToPercentString(825)).toBe('8.25');
+    expect(bpsToPercentString(1200)).toBe('12');
+    expect(bpsToPercentString(50)).toBe('0.5');
   });
 });

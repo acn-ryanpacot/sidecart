@@ -1,7 +1,10 @@
 import { applyBps, type Minor } from './money';
 
 /** The receipt total if the user entered one, otherwise the estimate. */
-export function resolveActualTotal(actualTotalMinor: Minor | null, estimatedTotalMinor: Minor): Minor {
+export function resolveActualTotal(
+  actualTotalMinor: Minor | null,
+  estimatedTotalMinor: Minor,
+): Minor {
   return actualTotalMinor ?? estimatedTotalMinor;
 }
 

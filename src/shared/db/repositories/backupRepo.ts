@@ -18,7 +18,8 @@ export const BACKUP_TABLES = {
 } as const;
 
 export type BackupTableName = keyof typeof BACKUP_TABLES;
-export type BackupData = Record<BackupTableName, Record<string, unknown>[]>;
+export type BackupRow = { id: string } & Record<string, unknown>;
+export type BackupData = Record<BackupTableName, BackupRow[]>;
 
 const ORDER = Object.keys(BACKUP_TABLES) as BackupTableName[];
 
@@ -27,7 +28,7 @@ export async function dumpAll(): Promise<BackupData> {
   const db = getDatabase();
   const out = {} as BackupData;
   for (const name of ORDER) {
-    out[name] = (await db.select().from(BACKUP_TABLES[name])) as Record<string, unknown>[];
+    out[name] = (await db.select().from(BACKUP_TABLES[name])) as BackupRow[];
   }
   return out;
 }

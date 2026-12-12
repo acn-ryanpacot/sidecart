@@ -54,10 +54,7 @@ export interface PastRunAtStore {
 }
 
 /** @param pastRuns completed runs at the store, newest first. */
-export function suggestBudgets(
-  pastRuns: readonly PastRunAtStore[],
-  window = 5,
-): BudgetSuggestions {
+export function suggestBudgets(pastRuns: readonly PastRunAtStore[], window = 5): BudgetSuggestions {
   const first = pastRuns[0];
   if (!first) return { lastBudget: null, averageSpend: null };
   const recent = pastRuns.slice(0, window);
@@ -71,10 +68,7 @@ export const INFLATED_MIN_HISTORY = 3;
 export const INFLATED_MULTIPLIER = 2;
 
 /** B1 warning: true when the budget is far above what the user usually spends at this store. */
-export function isBudgetInflated(
-  budgetMinor: Minor,
-  pastRuns: readonly PastRunAtStore[],
-): boolean {
+export function isBudgetInflated(budgetMinor: Minor, pastRuns: readonly PastRunAtStore[]): boolean {
   if (pastRuns.length < INFLATED_MIN_HISTORY) return false;
   const { averageSpend } = suggestBudgets(pastRuns);
   if (averageSpend === null || averageSpend <= 0) return false;

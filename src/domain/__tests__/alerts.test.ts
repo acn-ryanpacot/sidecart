@@ -11,7 +11,10 @@ describe('evaluateAlerts', () => {
   });
 
   it('fires several at once when jumping', () => {
-    expect(evaluateAlerts(10500, 0, T)).toEqual({ newlyCrossed: [7500, 9000, 10000], firedMask: 7 });
+    expect(evaluateAlerts(10500, 0, T)).toEqual({
+      newlyCrossed: [7500, 9000, 10000],
+      firedMask: 7,
+    });
   });
 
   it('re-arms after dropping below (deleting the item that triggered it)', () => {

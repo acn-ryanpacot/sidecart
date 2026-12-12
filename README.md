@@ -1,0 +1,88 @@
+# SideCart
+
+_Your shopping side quest._ Set a grocery budget, add items as you shop, watch what's left, and
+turn what you don't spend into savings that level you up.
+
+Expo (SDK 58) + React Native + TypeScript (strict). Android first; iOS later from the same code.
+
+## Requirements
+
+- Node.js 24 (repository tests use the built-in `node:sqlite`)
+- npm 11
+- For running on a device: Android Studio emulator or an Android phone, plus a
+  [development build](https://docs.expo.dev/develop/development-builds/introduction/) or Expo Go
+- For end-to-end tests: [Maestro](https://maestro.mobile.dev)
+
+## Setup
+
+```bash
+npm install
+```
+
+## Run
+
+```bash
+npm start          # Expo dev server; press "a" for Android
+npm run android    # start and open on a connected Android device/emulator
+```
+
+Phase 1 uses only modules bundled in Expo Go, so you can also scan the QR code with Expo Go.
+
+## Test
+
+```bash
+npm test                 # all Jest tests
+npm run test:coverage    # with coverage (domain/ must stay ≥ 95%)
+npm run lint             # ESLint + Prettier
+npm run typecheck        # tsc --noEmit
+npm run ci               # lint + typecheck + coverage, as CI runs it
+```
+
+End-to-end (needs the app installed on an emulator or device):
+
+```bash
+maestro test maestro/first-run.yaml
+maestro test maestro/resume-after-kill.yaml
+maestro test maestro/airplane-mode.yaml
+```
+
+## Build
+
+Builds run in the cloud with EAS (no local Android Studio or Xcode needed):
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest build --platform android --profile preview      # installable APK
+npx eas-cli@latest build --platform android --profile production   # Play Store bundle (.aab)
+```
+
+The first EAS build creates and stores the Android signing key. The package name
+`com.sqd.sidecart` can't change after the first Play Store upload.
+
+## Database changes
+
+Edit `src/shared/db/schema.ts`, then generate a migration:
+
+```bash
+npm run db:generate
+```
+
+Commit the new files in `drizzle/`. Migrations run automatically on app start, and
+`src/shared/db/__tests__` checks the upgrade from every previous version.
+
+## Project layout
+
+```
+src/
+  app/          Expo Router routes (thin re-exports of feature screens)
+  domain/       pure business logic: money, totals, tax, budget, alerts, savings
+  features/     dashboard, run, checkout, history, settings, onboarding, levels
+                (each with screens/, components/, hooks/, services/)
+  shared/       db (schema, repositories), ui kit, i18n, format, state, lib
+  test/         Jest setup and the in-memory test database
+drizzle/        generated SQL migrations
+maestro/        end-to-end flows
+```
+
+Layers: screens → hooks → services → repositories. Only repositories write SQL. See
+[DECISIONS.md](DECISIONS.md) for every assumption and trade-off.

@@ -36,7 +36,10 @@ export async function updateItem(id: string, patch: Partial<CartItemInput>): Pro
 /** "Put back": soft delete so Undo can restore it. */
 export async function softDeleteItem(id: string): Promise<void> {
   const t = now();
-  await getDatabase().update(cartItems).set({ deletedAt: t, updatedAt: t }).where(eq(cartItems.id, id));
+  await getDatabase()
+    .update(cartItems)
+    .set({ deletedAt: t, updatedAt: t })
+    .where(eq(cartItems.id, id));
 }
 
 export async function restoreItem(id: string): Promise<void> {

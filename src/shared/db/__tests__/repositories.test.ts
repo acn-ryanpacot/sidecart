@@ -1,5 +1,5 @@
 import { setNow } from '@/shared/lib/clock';
-import { applyMigrations, createTestDb, type TestDb } from '@/test/testDb';
+import { applyMigrations, createTestDb } from '@/test/testDb';
 
 import { migrations } from '../migrations';
 import * as backup from '../repositories/backupRepo';
@@ -10,11 +10,10 @@ import * as runsRepo from '../repositories/runsRepo';
 import * as settings from '../repositories/settingsRepo';
 import * as storesRepo from '../repositories/storesRepo';
 
-let t: TestDb;
 let clock = 1_700_000_000_000;
 
 beforeEach(() => {
-  t = createTestDb();
+  createTestDb();
   clock = 1_700_000_000_000;
   setNow(() => (clock += 1000));
 });
@@ -62,7 +61,9 @@ describe('migrations', () => {
         name: string;
       }[]
     ).map((r) => r.name);
-    expect(tables).toEqual(expect.arrayContaining(['runs', 'cart_items', 'price_memory', 'settings']));
+    expect(tables).toEqual(
+      expect.arrayContaining(['runs', 'cart_items', 'price_memory', 'settings']),
+    );
   });
 
   it('upgrades from every previous schema version', () => {
@@ -70,9 +71,11 @@ describe('migrations', () => {
       const db = createTestDb({ migrate: false });
       applyMigrations(db.raw, migrations, entry.idx);
       applyMigrations(db.raw, migrations);
-      const n = (db.raw.prepare('SELECT COUNT(*) AS n FROM __drizzle_migrations').get() as {
-        n: number;
-      }).n;
+      const n = (
+        db.raw.prepare('SELECT COUNT(*) AS n FROM __drizzle_migrations').get() as {
+          n: number;
+        }
+      ).n;
       expect(n).toBe(migrations.journal.entries.length);
     }
   });
@@ -91,13 +94,24 @@ describe('categories', () => {
 
 describe('stores', () => {
   it('creates, updates, sets default and soft-deletes', async () => {
-    const a = await storesRepo.createStore({ name: ' SM ', taxRateBps: 1200, taxIncluded: true }, true);
-    const b = await storesRepo.createStore({ name: 'Puregold', taxRateBps: 1200, taxIncluded: true });
+    const a = await storesRepo.createStore(
+      { name: ' SM ', taxRateBps: 1200, taxIncluded: true },
+      true,
+    );
+    const b = await storesRepo.createStore({
+      name: 'Puregold',
+      taxRateBps: 1200,
+      taxIncluded: true,
+    });
     expect(a.name).toBe('SM');
     expect((await storesRepo.listStores()).map((s) => s.name)).toEqual(['SM', 'Puregold']);
     await storesRepo.setDefaultStore(b.id);
     expect((await storesRepo.listStores())[0]?.id).toBe(b.id);
-    await storesRepo.updateStore(a.id, { name: 'SM Hypermarket', taxRateBps: 0, taxIncluded: false });
+    await storesRepo.updateStore(a.id, {
+      name: 'SM Hypermarket',
+      taxRateBps: 0,
+      taxIncluded: false,
+    });
     expect((await storesRepo.getStore(a.id))?.taxIncluded).toBe(false);
     await storesRepo.softDeleteStore(b.id);
     expect(await storesRepo.listStores()).toHaveLength(1);
@@ -150,7 +164,11 @@ describe('runs', () => {
     const a = await storesRepo.createStore({ name: 'A', taxRateBps: 0, taxIncluded: true });
     const b = await storesRepo.createStore({ name: 'B', taxRateBps: 0, taxIncluded: true });
     const r1 = await newRun(a.id, { localDate: '2026-11-03' });
-    await runsRepo.updateRun(r1.id, { status: 'completed', completedAt: clock, actualTotalMinor: 100 });
+    await runsRepo.updateRun(r1.id, {
+      status: 'completed',
+      completedAt: clock,
+      actualTotalMinor: 100,
+    });
     const r2 = await newRun(b.id, { localDate: '2026-12-01' });
     await runsRepo.updateRun(r2.id, { status: 'abandoned', completedAt: clock });
     const r3 = await newRun(a.id, { localDate: '2026-12-10', startedAt: clock + 50 });
@@ -158,9 +176,11 @@ describe('runs', () => {
 
     expect((await runsRepo.listRecentCompleted(5)).map((r) => r.id)).toEqual([r3.id, r1.id]);
     expect((await runsRepo.listRecentCompleted(5))[0]?.storeName).toBe('A');
-    expect(
-      (await runsRepo.listHistory({ offset: 0, limit: 10 })).map((r) => r.id),
-    ).toEqual([r3.id, r2.id, r1.id]);
+    expect((await runsRepo.listHistory({ offset: 0, limit: 10 })).map((r) => r.id)).toEqual([
+      r3.id,
+      r2.id,
+      r1.id,
+    ]);
     expect(
       (await runsRepo.listHistory({ storeId: a.id, offset: 0, limit: 10 })).map((r) => r.id),
     ).toEqual([r3.id, r1.id]);

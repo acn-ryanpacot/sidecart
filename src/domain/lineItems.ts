@@ -48,10 +48,7 @@ export function lineTotalMinor(item: LineInput): Minor {
 }
 
 export type LineValidationError =
-  | 'priceNegative'
-  | 'quantityInvalid'
-  | 'weightInvalid'
-  | 'discountInvalid';
+  'priceNegative' | 'quantityInvalid' | 'weightInvalid' | 'discountInvalid';
 
 export function validateLine(item: LineInput): LineValidationError | null {
   if (!Number.isInteger(item.unitPriceMinor) || item.unitPriceMinor < 0) return 'priceNegative';
@@ -86,6 +83,8 @@ export function parseWeightInput(text: string): number | null {
 
 export function weightMilliToString(weightMilli: number): string {
   const whole = Math.floor(weightMilli / 1000);
-  const frac = String(weightMilli % 1000).padStart(3, '0').replace(/0+$/, '');
+  const frac = String(weightMilli % 1000)
+    .padStart(3, '0')
+    .replace(/0+$/, '');
   return frac ? `${whole}.${frac}` : String(whole);
 }

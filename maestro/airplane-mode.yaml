@@ -1,0 +1,6 @@
+# Everything works with no network (Android emulator/device).
+appId: com.sqd.sidecart
+---
+- setAirplaneMode: enabled
+- runFlow: first-run.yaml
+- setAirplaneMode: disabled
