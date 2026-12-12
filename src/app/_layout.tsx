@@ -107,6 +107,7 @@ export default function RootLayout() {
         />
         <Stack.Screen name="history/index" options={{ title: t('history.title') }} />
         <Stack.Screen name="history/[runId]" options={{ title: t('detail.title') }} />
+        <Stack.Screen name="levels" options={{ title: t('levels.title') }} />
         <Stack.Screen name="settings/index" options={{ title: t('settings.title') }} />
         <Stack.Screen name="settings/stores" options={{ title: t('settings.stores') }} />
         <Stack.Screen

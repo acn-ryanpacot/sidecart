@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { RunRow } from '@/features/history/components/RunRow';
+import { LevelCard } from '@/features/levels/components/LevelCard';
 import { useMoney } from '@/shared/hooks/useMoney';
 import { errorCode } from '@/shared/lib/errors';
 import { useSettings } from '@/shared/state/settingsStore';
@@ -64,7 +65,7 @@ export default function DashboardScreen() {
     );
   }
 
-  const { activeRun, lifetimeMinor, recentRuns, completedCount } = data;
+  const { activeRun, lifetimeMinor, peakMinor, recentRuns, completedCount } = data;
   const firstLaunch = completedCount === 0 && !activeRun;
   const negative = lifetimeMinor < 0;
 
@@ -130,6 +131,15 @@ export default function DashboardScreen() {
           {t('app.tagline')}
         </AppText>
       </View>
+
+      {/* The level shows from the first finished run; compact while a run is in progress. */}
+      {completedCount > 0 ? (
+        <LevelCard
+          peakMinor={peakMinor}
+          compact={!!activeRun}
+          onPress={() => router.push('/levels')}
+        />
+      ) : null}
 
       {firstLaunch ? (
         <Card>

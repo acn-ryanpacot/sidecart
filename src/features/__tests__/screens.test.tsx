@@ -6,6 +6,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import CheckoutScreen from '@/features/checkout/screens/CheckoutScreen';
 import DashboardScreen from '@/features/dashboard/screens/DashboardScreen';
+import LevelsScreen from '@/features/levels/screens/LevelsScreen';
+import { levelThresholdsMinor } from '@/features/levels/thresholds';
 import * as run from '@/features/run/services/runService';
 import RunScreen from '@/features/run/screens/RunScreen';
 import * as storeService from '@/features/settings/services/storeService';
@@ -95,6 +97,81 @@ describe('DashboardScreen', () => {
       pathname: '/run/[runId]',
       params: { runId: active },
     });
+  });
+});
+
+describe('Levels', () => {
+  const finishWithSavings = async (budgetMinor: number, spentMinor: number) => {
+    const store = await storeService.createStore({
+      name: 'SM',
+      taxRateBps: 1200,
+      taxIncluded: true,
+    });
+    const id = await run.startRun(store.id, budgetMinor);
+    await run.addItem(id, draft({ unitPriceMinor: spentMinor }));
+    await run.finishRun(id, null);
+    return store;
+  };
+
+  it('uses the PHP table, and scales other currencies', () => {
+    expect(levelThresholdsMinor('PHP', 1)).toEqual([
+      0, 125_000, 375_000, 750_000, 1_500_000, 2_500_000,
+    ]);
+    expect(levelThresholdsMinor('USD', 1)).toEqual([0, 2500, 7500, 15_000, 30_000, 50_000]);
+    expect(levelThresholdsMinor('JPY', 150)).toEqual([0, 3750, 11_250, 22_500, 45_000, 75_000]);
+  });
+
+  it('hides the level on first launch', async () => {
+    await renderScreen(<DashboardScreen />);
+    await screen.findByText('Ready for your first side quest?');
+    expect(screen.queryByTestId('level-card')).toBeNull();
+  });
+
+  it('shows Level 1 after the first run and opens the Levels screen', async () => {
+    // ₱1,000 budget, ₱900 spent: ₱100 saved, under the 30% cap.
+    await finishWithSavings(100_000, 90_000);
+    await renderScreen(<DashboardScreen />);
+    const card = await screen.findByTestId('level-card');
+    expect(card).toHaveTextContent(/Level 1 · Wanderer/);
+    expect(screen.getByText('Next: Scout')).toBeOnTheScreen();
+    expect(screen.getByTestId('level-detail')).toHaveTextContent(
+      'Save ₱1,150.00 more to unlock lists, savings goals and side quests',
+    );
+    await fireEvent.press(card);
+    expect(mockRouter.push).toHaveBeenCalledWith('/levels');
+  });
+
+  it('shrinks to one line while a run is in progress', async () => {
+    const store = await finishWithSavings(100_000, 90_000);
+    await run.startRun(store.id, 50_000);
+    await renderScreen(<DashboardScreen />);
+    const card = await screen.findByTestId('level-card');
+    expect(card).toHaveTextContent(/Lv 1 Wanderer · ₱1,150\.00 to Scout/);
+    expect(screen.queryByText('Next: Scout')).toBeNull();
+  });
+
+  it('marks the current level on the Levels screen', async () => {
+    // ₱10,000 budget, ₱8,500 spent: ₱1,500 saved (cap ₱3,000) → Level 2.
+    await finishWithSavings(1_000_000, 850_000);
+    await renderScreen(<LevelsScreen />);
+    expect(await screen.findByTestId('best-total')).toHaveTextContent('₱1,500.00');
+    expect(screen.getByText('Scout · you are here')).toBeOnTheScreen();
+    expect(screen.getByTestId('level-row-1')).toHaveTextContent(/Reached/);
+    expect(screen.getByTestId('level-row-3')).toHaveTextContent(/₱3,750\.00/);
+  });
+
+  it('says everything is unlocked at the top level', async () => {
+    useSettingsStore
+      .getState()
+      .replace({ ...DEFAULT_SETTINGS, onboarded: true, currency: 'USD', locale: 'en-US' });
+    // $1,000 budget, $500 spent: $500 saved but capped at $300 → Level 5.
+    // Two such runs → $600 peak → Level 6.
+    await finishWithSavings(100_000, 50_000);
+    await finishWithSavings(100_000, 50_000);
+    await renderScreen(<DashboardScreen />);
+    const card = await screen.findByTestId('level-card');
+    expect(card).toHaveTextContent(/Level 6 · Guildmaster/);
+    expect(screen.getByTestId('level-detail')).toHaveTextContent('Everything unlocked');
   });
 });
 

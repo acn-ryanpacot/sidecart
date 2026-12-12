@@ -250,5 +250,44 @@
     "resetWord": "RESET",
     "resetDone": "All data was deleted.",
     "saved": "Saved"
+  },
+  "levels": {
+    "title": "Levels",
+    "names": {
+      "wanderer": "Wanderer",
+      "scout": "Scout",
+      "pathfinder": "Pathfinder",
+      "strategist": "Strategist",
+      "champion": "Champion",
+      "guildmaster": "Guildmaster"
+    },
+    "unlocks": {
+      "1": "Runs, budget, history, scanning",
+      "2": "Lists, savings goal, side quests",
+      "3": "Price history, unit prices",
+      "4": "Spending by category",
+      "5": "Receipt scan, themes, app icons",
+      "6": "Household sharing, cloud sync"
+    },
+    "unlockPhrase": {
+      "2": "lists, savings goals and side quests",
+      "3": "price history and unit prices",
+      "4": "spending by category",
+      "5": "receipt scan, themes and app icons",
+      "6": "household sharing and cloud sync"
+    },
+    "card": "Level {{level}} · {{name}}",
+    "next": "Next: {{name}}",
+    "toNext": "Save {{amount}} more to unlock {{unlocks}}",
+    "maxed": "Everything unlocked",
+    "compact": "Lv {{level}} {{name}} · {{amount}} to {{next}}",
+    "compactMax": "Lv {{level}} {{name}} · everything unlocked",
+    "progressA11y": "Progress to {{name}}",
+    "a11yOpen": "Opens the levels screen",
+    "bestTotal": "Best total so far",
+    "neverLock": "Levels follow your best-ever total, so they never lock again once reached.",
+    "youAreHere": "{{name}} · you are here",
+    "current": "Current",
+    "reached": "Reached"
   }
 }

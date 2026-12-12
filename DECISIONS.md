@@ -92,7 +92,20 @@ approved by the product owner on 2026-12-12 before Phase 1 started.
 - **Swipe to put back:** `ReanimatedSwipeable` from gesture-handler. A screen-reader action
   "Put back" and a button in the item editor do the same thing.
 
+## Levels on the dashboard (2026-12-12)
+
+- **Shown early:** the level card and the Levels screen were added during Phase 1 at the
+  user's request, ahead of the rest of Phase 3. Until Phase 3, the unlock lists are labels
+  only: no feature is gated yet.
+- **When it shows:** hidden until the first run is finished; full card (level, next level,
+  progress bar, amount to go) when no run is open; one tappable line while a run is open, so
+  Resume stays first. At level 6 the bar is replaced by "Everything unlocked".
+- **Tapping** the card opens the Levels screen (`/levels`), which lists all six levels with the
+  current one marked.
+- **Level math:** `domain/levels.ts` `levelProgress(peak, thresholds)`; thresholds come from
+  `levels.config.ts` (PHP table, or reference amounts × level scale).
+
 ## Not in Phase 1
 
-Streaks, level card, chart, badges, goals, side quests, lists (Phase 3); scanning, Open Food
+Streaks, chart, badges, goals, side quests, lists (Phase 3); scanning, Open Food
 Facts, duplicate-scan handling (Phase 2); everything in Phase 4.
