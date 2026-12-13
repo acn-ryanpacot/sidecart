@@ -171,6 +171,25 @@ const ICONS = {
     ['p', 'M3 7l9-4 9 4v10l-9 4-9-4z'],
     ['p', 'M3 7l9 4 9-4M12 11v10'],
   ],
+  grid: [
+    ['r', 3, 3, 7, 7, 2],
+    ['r', 14, 3, 7, 7, 2],
+    ['r', 3, 14, 7, 7, 2],
+    ['r', 14, 14, 7, 7, 2],
+  ],
+  medal: [
+    ['p', 'M8 2l2.5 6M16 2l-2.5 6'],
+    ['c', 12, 15, 6],
+    ['p', 'M12 12.5l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z'],
+  ],
+  fire: [
+    ['p', 'M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 1.8-5 3-6.8.2 2 1 3 2 3 0-2.8-.2-5.3 1-8.2z'],
+  ],
+  gift: [
+    ['r', 3, 8, 18, 5, 1],
+    ['p', 'M5 13v8h14v-8M12 8v13'],
+    ['p', 'M12 8C10 4 6.5 4 6.5 6.2S10 8 12 8c2-0 5.5 0 5.5-1.8S14 4 12 8z'],
+  ],
 } satisfies Record<string, readonly El[]>;
 
 export type IconName = keyof typeof ICONS;
@@ -348,4 +367,53 @@ export function storeColorKey(id: string): AccentName {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
   return STORE_COLORS[h % STORE_COLORS.length] ?? 'blue';
+}
+
+export type MedalTone = AccentName;
+
+/** Badge medal: ribbon, coloured disc and a glyph. Locked medals are grey and dimmed. */
+export function Medal({
+  icon,
+  color,
+  size = 56,
+  locked = false,
+}: {
+  icon: IconName;
+  color: string;
+  size?: number;
+  locked?: boolean;
+}) {
+  const fill = locked ? '#B9BBD3' : color;
+  return (
+    <View
+      style={{ width: size, height: size * 1.15, alignItems: 'center', opacity: locked ? 0.7 : 1 }}
+    >
+      <Svg width={size} height={size * 0.42} viewBox="0 0 24 10">
+        <Path d="M5 0h5l2 10H7z" fill={locked ? '#9A9CB8' : '#E2304A'} />
+        <Path d="M14 0h5l-2 10h-5z" fill={locked ? '#9A9CB8' : '#3550E6'} />
+      </Svg>
+      <View
+        style={{
+          width: size * 0.8,
+          height: size * 0.8,
+          marginTop: -size * 0.08,
+          borderRadius: size,
+          backgroundColor: fill,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderWidth: 3,
+          borderColor: 'rgba(255,255,255,0.65)',
+          borderBottomWidth: 5,
+          borderBottomColor: 'rgba(0,0,0,0.22)',
+        }}
+      >
+        <Icon
+          name={locked ? 'lock' : icon}
+          size={Math.round(size * 0.38)}
+          color="#FFFFFF"
+          strokeWidth={2.6}
+        />
+      </View>
+    </View>
+  );
 }

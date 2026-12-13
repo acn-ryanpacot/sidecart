@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
 
@@ -9,16 +10,17 @@ import { AppText, Button, Card, Hero, Pill } from '@/shared/ui/primitives';
 import { Screen } from '@/shared/ui/Screen';
 import { radius, spacing, useTheme } from '@/shared/ui/theme';
 
-import { useLevelStats } from '../hooks/useLevelStats';
+import { useEngagement } from '../hooks/useEngagement';
 import { LEVELS } from '../levels.config';
 import { levelStanding } from '../thresholds';
 
 export default function LevelsScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const { colors } = useTheme();
   const money = useMoney();
   const { currency, levelScale } = useSettings();
-  const { data, error, loading, reload } = useLevelStats();
+  const { data, error, loading, reload } = useEngagement();
 
   if (!data) {
     return (
@@ -35,7 +37,7 @@ export default function LevelsScreen() {
     );
   }
 
-  const s = levelStanding(data.peakMinor, currency, levelScale);
+  const s = levelStanding(data.peakMinor, currency, levelScale, data.recordedLevel);
 
   return (
     <Screen testID="levels">
@@ -131,6 +133,13 @@ export default function LevelsScreen() {
           );
         })}
       </View>
+      <Button
+        testID="levels-badges"
+        variant="secondary"
+        icon="medal"
+        label={t('levels.badgesLink')}
+        onPress={() => router.push('/badges')}
+      />
     </Screen>
   );
 }

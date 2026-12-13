@@ -12,6 +12,7 @@ export function useRunActions() {
     getBudgetSuggestions: runService.getBudgetSuggestions,
     checkBudgetInflated: runService.checkBudgetInflated,
     suggestProducts: runService.suggestProducts,
+    suggestUsuals: runService.suggestUsuals,
     getRunView: runService.getRunView,
   };
 }

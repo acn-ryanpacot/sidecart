@@ -65,12 +65,16 @@ interface FormState {
   lastPaidAt: number | null;
 }
 
-/** Set when the item comes from the scanner. */
+/** Set when the item comes from the scanner, or from ticking a list item. */
 interface ScanContext {
   barcode: string | null;
   productId: string | null;
-  found: 'saved' | 'online' | 'none';
+  found: 'saved' | 'online' | 'none' | 'list';
   prefill: ScanPrefill | null;
+  /** The shopping-list item this line ticks off. */
+  listItemId?: string | null;
+  listName?: string;
+  listQuantity?: number;
 }
 
 export default function ItemEditorScreen() {
@@ -80,20 +84,26 @@ export default function ItemEditorScreen() {
     barcode?: string;
     productId?: string;
     found?: 'saved' | 'online' | 'none';
+    listItemId?: string;
   }>();
-  const { runId, itemId, barcode, productId, found } = params;
+  const { runId, itemId, barcode, productId, found, listItemId } = params;
   const { colors } = useTheme();
   const actions = useRunActions();
   const scanActions = useScanActions();
   const runView = useAsyncData(() => actions.getRunView(runId), [runId]);
+  // A ticked list item pre-fills from its product, the same way a scan does.
+  const prefillProductId =
+    productId ??
+    (listItemId ? runView.data?.list?.items.find((i) => i.id === listItemId)?.productId : null) ??
+    null;
   const prefill = useAsyncData(
     async () =>
-      productId && runView.data
-        ? scanActions.getScanPrefill(productId, runView.data.run.storeId)
+      prefillProductId && runView.data
+        ? scanActions.getScanPrefill(prefillProductId, runView.data.run.storeId)
         : null,
-    [productId, runView.data?.run.storeId],
+    [prefillProductId, runView.data?.run.storeId],
   );
-  if (!runView.data || (productId && prefill.loading)) {
+  if (!runView.data || (prefillProductId && prefill.loading)) {
     return (
       <Screen>
         <ActivityIndicator color={colors.primary} />
@@ -101,18 +111,31 @@ export default function ItemEditorScreen() {
     );
   }
   const editing = runView.data.items.find((i) => i.id === itemId);
+  const listItem = listItemId
+    ? runView.data.list?.items.find((i) => i.id === listItemId)
+    : undefined;
   const scan: ScanContext | undefined =
-    !editing && (barcode || productId)
+    !editing && listItem
       ? {
-          barcode: barcode ?? null,
-          productId: productId ?? null,
-          found: found ?? 'none',
+          barcode: null,
+          productId: listItem.productId,
+          found: 'list',
           prefill: prefill.data ?? null,
+          listItemId: listItem.id,
+          listName: listItem.name,
+          listQuantity: listItem.quantity,
         }
-      : undefined;
+      : !editing && (barcode || productId)
+        ? {
+            barcode: barcode ?? null,
+            productId: productId ?? null,
+            found: found ?? 'none',
+            prefill: prefill.data ?? null,
+          }
+        : undefined;
   return (
     <ItemForm
-      key={editing?.id ?? `${barcode ?? ''}:${productId ?? ''}`}
+      key={editing?.id ?? `${barcode ?? ''}:${productId ?? ''}:${listItemId ?? ''}`}
       runId={runId}
       view={runView.data}
       editing={editing}
@@ -178,7 +201,8 @@ function ItemForm({
     const last = p?.lastPrice;
     return {
       ...blank(),
-      name: p?.name ?? '',
+      name: p?.name || s.listName || '',
+      quantity: s.listQuantity ?? 1,
       categoryId: p?.categoryId ?? null,
       isTaxable: p?.categoryTaxable ?? true,
       ...(last
@@ -195,6 +219,11 @@ function ItemForm({
     editing ? fromItem(editing) : scan ? fromScan(scan) : blank(),
   );
   const [suggestions, setSuggestions] = useState<ProductSuggestion[]>([]);
+  // F4: one-tap usuals at this store, offered on a blank new item.
+  const usuals = useAsyncData(
+    () => (editing || scan ? Promise.resolve([]) : actions.suggestUsuals(storeId)),
+    [storeId, !!editing, !!scan],
+  );
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -282,6 +311,7 @@ function ItemForm({
           categoryId: form.categoryId,
           productId: scan?.productId ?? null,
           barcode: scan?.barcode ?? null,
+          listItemId: scan?.listItemId ?? null,
         };
 
   const lineTotal = draft
@@ -397,13 +427,42 @@ function ItemForm({
             {scan.barcode ? (
               <Pill tone="blue" icon="scan" label={t('item.scanned', { barcode: scan.barcode })} />
             ) : null}
+            {scan.found === 'list' ? (
+              <Pill tone="blue" icon="list" label={t('item.fromList')} />
+            ) : null}
             <AppText variant="caption" muted>
-              {scan.found === 'online'
-                ? t('item.foundOnline')
-                : scan.found === 'saved'
-                  ? t('item.foundSaved')
-                  : t('item.notFound')}
+              {scan.found === 'list'
+                ? form.lastPaidAt !== null
+                  ? t('item.listPriced')
+                  : t('item.listNoPrice')
+                : scan.found === 'online'
+                  ? t('item.foundOnline')
+                  : scan.found === 'saved'
+                    ? t('item.foundSaved')
+                    : t('item.notFound')}
             </AppText>
+          </View>
+        ) : null}
+        {!editing && !scan && form.name === '' && (usuals.data?.length ?? 0) > 0 ? (
+          <View testID="usuals" style={{ gap: spacing.xs }}>
+            <AppText variant="caption" muted>
+              {t('usuals.title')}
+            </AppText>
+            <Row style={{ flexWrap: 'wrap' }}>
+              {usuals.data?.map((u) => (
+                <Chip
+                  key={u.productId}
+                  testID={`usual-${u.productId}`}
+                  icon="repeat"
+                  label={u.lastPrice ? `${u.name} · ${money(u.lastPrice.unitPriceMinor)}` : u.name}
+                  accessibilityLabel={t('usuals.a11y', {
+                    name: u.name,
+                    price: u.lastPrice ? money(u.lastPrice.unitPriceMinor) : '',
+                  })}
+                  onPress={() => pickSuggestion(u)}
+                />
+              ))}
+            </Row>
           </View>
         ) : null}
         {suggestions.map((s) => (

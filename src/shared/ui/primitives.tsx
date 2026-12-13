@@ -142,10 +142,19 @@ export function Button({
   );
 }
 
-export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function Card({
+  children,
+  style,
+  testID,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}) {
   const { colors } = useTheme();
   return (
     <View
+      testID={testID}
       style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, style]}
     >
       {children}
@@ -402,17 +411,20 @@ export function Chip({
   selected,
   accessibilityLabel,
   icon,
+  testID,
 }: {
   label: string;
   onPress: () => void;
   selected?: boolean;
   accessibilityLabel?: string;
   icon?: IconName;
+  testID?: string;
 }) {
   const { colors } = useTheme();
   const fg = selected ? colors.onPrimary : colors.text;
   return (
     <Pressable
+      testID={testID}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}

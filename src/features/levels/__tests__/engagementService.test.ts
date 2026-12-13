@@ -44,6 +44,9 @@ async function trip(
   return { id, result };
 }
 
+/** Records level 2 (Scout) without touching savings, so gated features are open. */
+const unlockScout = () => engagementRepo.insertLevelEvent(2, clock);
+
 beforeEach(async () => {
   createTestDb();
   clock = 1_765_500_000_000;
@@ -131,6 +134,7 @@ describe('badges and streaks', () => {
 
 describe('savings goals', () => {
   it('counts only savings after the goal started, floors at zero and completes', async () => {
+    await unlockScout();
     await trip(100_000, 70_000); // before the goal: not counted
     await createGoal('Noche Buena fund', 40_000);
     let e = await getEngagement();
@@ -153,6 +157,7 @@ describe('savings goals', () => {
   });
 
   it('reports the goal on the run that reached it', async () => {
+    await unlockScout();
     await createGoal('Baon', 10_000);
     const { id, result } = await trip(100_000, 80_000);
     expect(result.engagement.goalReached).toMatchObject({ name: 'Baon', targetMinor: 10_000 });
@@ -160,6 +165,8 @@ describe('savings goals', () => {
   });
 
   it('keeps one active goal and validates input', async () => {
+    await expect(createGoal('A', 1000)).rejects.toMatchObject({ code: 'featureLocked' });
+    await unlockScout();
     await createGoal('A', 1000);
     await createGoal('B', 2000);
     expect((await getEngagement()).goal?.name).toBe('B');
@@ -170,6 +177,7 @@ describe('savings goals', () => {
 
 describe('side quests', () => {
   it('judges No snacks at checkout and adds XP', async () => {
+    await unlockScout();
     const snacks = (await listCategories()).find((c) => c.slug === 'snacks');
     const ok = await trip(100_000, 90_000, { questId: 'noSnacks' });
     const failed = await trip(100_000, 90_000, { questId: 'noSnacks' }, [
@@ -181,11 +189,18 @@ describe('side quests', () => {
   });
 
   it('re-judges Beat last time when the total is edited', async () => {
+    await unlockScout();
     await trip(100_000, 80_000);
     const second = await trip(100_000, 79_000, { questId: 'beatLastTime' });
     expect((await getRunOutcome(second.id))?.questCompleted).toBe(true);
     await editActualTotal(second.id, 85_000);
     expect((await getRunOutcome(second.id))?.questCompleted).toBe(false);
+  });
+
+  it('needs level 2', async () => {
+    await expect(run.startRun(storeId, 1000, { questId: 'noSnacks' })).rejects.toMatchObject({
+      code: 'featureLocked',
+    });
   });
 
   it('rejects unknown quest ids', async () => {

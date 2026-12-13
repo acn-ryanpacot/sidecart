@@ -21,7 +21,7 @@ export function useRun(runId: string) {
   const money = useMoney();
   const view = useAsyncData(() => runService.getRunView(runId), [runId]);
   const [alert, setAlert] = useState<AlertNotice | null>(null);
-  const [undoItem, setUndoItem] = useState<{ id: string; name: string } | null>(null);
+  const [undoItem, setUndoItem] = useState<{ ids: string[]; name: string } | null>(null);
   const alertTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -61,7 +61,21 @@ export function useRun(runId: string) {
       const result = await runService.removeItem(itemId);
       haptics.light();
       handleResult(result);
-      setUndoItem({ id: itemId, name });
+      setUndoItem({ ids: [itemId], name });
+      if (undoTimer.current) clearTimeout(undoTimer.current);
+      undoTimer.current = setTimeout(() => setUndoItem(null), 5000);
+    },
+    [handleResult],
+  );
+
+  /** F2: puts back several lines at once; one undo restores them all. */
+  const putBack = useCallback(
+    async (itemIds: string[], label: string) => {
+      let last: runService.MutationResult | null = null;
+      for (const id of itemIds) last = await runService.removeItem(id);
+      haptics.light();
+      if (last) handleResult(last);
+      setUndoItem({ ids: itemIds, name: label });
       if (undoTimer.current) clearTimeout(undoTimer.current);
       undoTimer.current = setTimeout(() => setUndoItem(null), 5000);
     },
@@ -71,7 +85,9 @@ export function useRun(runId: string) {
   const undoRemove = useCallback(async () => {
     if (!undoItem) return;
     setUndoItem(null);
-    handleResult(await runService.restoreItem(undoItem.id));
+    let last: runService.MutationResult | null = null;
+    for (const id of undoItem.ids) last = await runService.restoreItem(id);
+    if (last) handleResult(last);
   }, [undoItem, handleResult]);
 
   const setCoupon = useCallback(
@@ -79,5 +95,5 @@ export function useRun(runId: string) {
     [runId, handleResult],
   );
 
-  return { ...view, alert, undoItem, removeItem, undoRemove, setCoupon, handleResult };
+  return { ...view, alert, undoItem, removeItem, putBack, undoRemove, setCoupon, handleResult };
 }

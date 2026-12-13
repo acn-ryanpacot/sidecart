@@ -88,7 +88,15 @@
     "resume": "Resume",
     "questStep1": "Set a budget for your trip",
     "questStep2": "Add items as you shop",
-    "questStep3": "Keep what you don't spend as savings"
+    "questStep3": "Keep what you don't spend as savings",
+    "features": "Features",
+    "streak_one": "{{count}} in a row",
+    "streak_other": "{{count}} in a row",
+    "streakA11y": "Streak: {{count}} runs in a row under budget. Best {{best}}.",
+    "best": "Best {{best}}",
+    "goalTitle": "Savings goal",
+    "goalProgress": "{{saved}} of {{target}}",
+    "goalA11y": "Savings goal {{name}}: {{saved}} of {{target}}"
   },
   "runRow": {
     "budget": "Budget {{amount}}",
@@ -181,7 +189,10 @@
     "foundSaved": "You've scanned this before.",
     "notFound": "New product. Type its name once and SideCart will remember it.",
     "nameRequired": "Enter a name so SideCart remembers this product.",
-    "nameScan": "Name"
+    "nameScan": "Name",
+    "fromList": "From your list",
+    "listPriced": "Price from your last trip here.",
+    "listNoPrice": "No price yet at this store. Enter what the shelf says."
   },
   "categories": {
     "produce": "Produce",
@@ -214,7 +225,17 @@
     "underBudget": "Under budget. Nice quest!",
     "overBudget": "Over budget this time. Next run is a fresh start.",
     "home": "Back to dashboard",
-    "questComplete": "Quest complete"
+    "questComplete": "Quest complete",
+    "streak_one": "{{count}} run in a row under budget",
+    "streak_other": "{{count}} runs in a row under budget",
+    "streakBroken": "Streak reset. Best so far: {{best}}",
+    "questDone": "Side quest done: {{name}}",
+    "questFailed": "Side quest missed: {{name}}",
+    "xp": "+{{xp}} XP",
+    "newBadge": "New badge",
+    "goalReached": "Goal reached: {{name}}",
+    "goalReachedBody": "You saved {{amount}}. Set your next goal from Savings goal.",
+    "setNextGoal": "Set next goal"
   },
   "history": {
     "title": "Run history",
@@ -306,7 +327,8 @@
     "youAreHere": "{{name}} · you are here",
     "current": "Current",
     "reached": "Reached",
-    "questPath": "Quest path"
+    "questPath": "Quest path",
+    "badgesLink": "Badges"
   },
   "scanner": {
     "title": "Scan",
@@ -334,5 +356,199 @@
     "allowCamera": "Allow camera",
     "openSettings": "Open settings",
     "permissionBlocked": "Camera access is turned off for SideCart. Turn it on in your phone's settings."
+  },
+  "features": {
+    "title": "Features",
+    "unlocked": "Unlocked",
+    "locked": "Locked",
+    "toGo": "{{amount}} to go",
+    "levelBadge": "Level {{level}}",
+    "unlocksAt": "Unlocks at level {{level}} · {{name}}",
+    "comingSoon": "Unlocked. Arrives in a future update.",
+    "progress": "{{amount}} of {{target}}",
+    "sample": "Sample",
+    "gotIt": "Got it",
+    "levelsAndBadges": "Levels and badges",
+    "levelsAndBadgesSub": "Level {{level}} · {{earned}} of {{total}} badges",
+    "a11yLocked": "{{name}}, locked, {{amount}} to go",
+    "names": {
+      "shoppingLists": "Shopping lists",
+      "savingsGoals": "Savings goal",
+      "sideQuests": "Side quests",
+      "priceHistory": "Price history",
+      "categorySpending": "Spending by category",
+      "receiptScan": "Receipt scan",
+      "themes": "Themes and app icons",
+      "householdSync": "Household and sync"
+    },
+    "desc": {
+      "shoppingLists": "Plan a trip before you go. See its estimated total at the store from prices you've paid, then load the list into a run.",
+      "savingsGoals": "Name something you're saving for and set a target. Runs you finish after setting it fill the bar.",
+      "sideQuests": "Pick an optional challenge when you start a run, like \"No snacks this trip\". Finish it for XP and the Quest Master badge.",
+      "priceHistory": "See how a product's price changed over time and which store charged least. Get a hint in the store when you've paid less elsewhere.",
+      "categorySpending": "See where your money goes, by category, this month or over time.",
+      "receiptScan": "Photograph your receipt at checkout and SideCart reads the total for you to confirm.",
+      "themes": "Three extra colour themes and two alternate app icons.",
+      "householdSync": "Sign in to back up to the cloud and share runs, lists and stores with your household."
+    },
+    "sampleText": {
+      "shoppingLists": "Weekly groceries · 14 items · ≈ ₱2,180.00",
+      "savingsGoals": "Noche Buena fund · ₱986.40 of ₱2,000.00",
+      "sideQuests": "No snacks this trip · +50 XP",
+      "priceHistory": "Lowest ₱199.00 at Puregold · now ₱219.00",
+      "categorySpending": "Pantry 32% · Dairy 18% · Produce 15%",
+      "receiptScan": "TOTAL ₱2,113.60 → confirm",
+      "themes": "Palengke green · Mango sunset · Ube",
+      "householdSync": "Ana added Eggs, tray of 30 · just now"
+    },
+    "sub": {
+      "shoppingLists": "Plan a trip and see its total",
+      "savingsGoals": "Save toward something",
+      "sideQuests": "Pick one per run"
+    }
+  },
+  "badges": {
+    "title": "Badges",
+    "count": "{{earned}} of {{total}}",
+    "progress": "{{current}} of {{target}}",
+    "earnedOn": "Earned {{date}}",
+    "a11yEarned": "{{name}}, earned. {{rule}}",
+    "a11yLocked": "{{name}}, not earned yet. {{rule}}. {{progress}}",
+    "names": {
+      "firstRun": "First Run",
+      "underBudget": "Under Budget",
+      "bigSaver": "Big Saver",
+      "questMaster": "Quest Master",
+      "fiveInARow": "Five in a Row",
+      "tenInARow": "Ten in a Row",
+      "scannerPro": "Scanner Pro",
+      "centuryClub": "Century Club",
+      "goalGetter": "Goal Getter"
+    },
+    "rules": {
+      "firstRun": "Complete 1 run",
+      "underBudget": "Finish a run at or under budget",
+      "bigSaver": "Save 20% or more of a budget",
+      "questMaster": "Finish 5 side quests",
+      "fiveInARow": "Reach a 5-run streak",
+      "tenInARow": "Reach a 10-run streak",
+      "scannerPro": "Scan 100 items",
+      "centuryClub": "Save {{amount}} in total",
+      "goalGetter": "Complete a savings goal"
+    }
+  },
+  "celebrate": {
+    "levelUp": "LEVEL UP!",
+    "unlocked_one": "You unlocked a new tool",
+    "unlocked_other": "You unlocked {{count}} new tools",
+    "tryIt": "Try it",
+    "tryItA11y": "Try {{name}}",
+    "soon": "Arrives in a future update",
+    "continue": "Continue",
+    "a11y": "Level up! You reached level {{level}}, {{name}}."
+  },
+  "trend": {
+    "title": "Savings trend",
+    "days90": "90 days",
+    "all": "All time",
+    "range": "Time range",
+    "readout": "{{date}} · total {{amount}}",
+    "notEnough": "Finish 2 runs in this range to see a trend.",
+    "a11y_one": "Savings trend over {{count}} run, from {{from}} to {{to}}.",
+    "a11y_other": "Savings trend over {{count}} runs, from {{from}} to {{to}}.",
+    "hint": "Tap to see the total after a run."
+  },
+  "quests": {
+    "title": "Side quests",
+    "intro": "Pick one optional challenge when you start a run. Finish it for XP. Quests never change your savings.",
+    "totalXp": "{{xp}} XP earned",
+    "completed_one": "{{count}} quest finished",
+    "completed_other": "{{count}} quests finished",
+    "xp": "+{{xp}} XP",
+    "pick": "Side quest (optional)",
+    "none": "No quest",
+    "needsPrevious": "Finish a run at this store first",
+    "needsList": "Start from a list to take this one",
+    "active": "Quest: {{name}}",
+    "names": {
+      "noSnacks": "No snacks this trip",
+      "beatLastTime": "Beat last time",
+      "couponHunter": "Coupon hunter",
+      "stickToList": "Stick to the list"
+    },
+    "rules": {
+      "noSnacks": "Finish without anything in Snacks.",
+      "beatLastTime": "Spend less than your last run at this store.",
+      "couponHunter": "Use 2 or more discounts or coupons.",
+      "stickToList": "Every item in the cart comes from your list."
+    }
+  },
+  "goals": {
+    "title": "Savings goal",
+    "intro": "Runs you finish after setting a goal fill its bar. Savings from before don't count.",
+    "active": "Current goal",
+    "runsSince_one": "{{count}} run since you set it",
+    "runsSince_other": "{{count}} runs since you set it",
+    "progress": "{{saved}} of {{target}}",
+    "toGo": "{{amount}} to go",
+    "new": "New goal",
+    "replace": "Replace goal",
+    "replaceNote": "Your current goal moves to history unfinished.",
+    "name": "What are you saving for?",
+    "namePlaceholder": "Noche Buena fund",
+    "target": "Target",
+    "save": "Start goal",
+    "cancel": "Cancel",
+    "history": "Past goals",
+    "reached": "Reached {{date}}",
+    "setAside": "Replaced",
+    "empty": "No goal yet. Set one to give your savings a purpose."
+  },
+  "lists": {
+    "title": "Shopping lists",
+    "empty": "No lists yet. Plan your next trip before you go.",
+    "new": "New list",
+    "name": "List name",
+    "namePlaceholder": "Weekly groceries",
+    "store": "Store",
+    "anyStore": "No store",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items",
+    "estimate": "About {{amount}}",
+    "estimateA11y": "Estimated total {{amount}}",
+    "unpriced_one": "{{count}} item has no price yet at this store",
+    "unpriced_other": "{{count}} items have no price yet at this store",
+    "noStoreNote": "Pick a store to see prices you've paid there.",
+    "addItem": "Add an item",
+    "addPlaceholder": "Eggs, tray of 30",
+    "add": "Add",
+    "quantity": "Quantity",
+    "noPrice": "No price yet",
+    "byWeight": "Priced by weight",
+    "startRun": "Start run with this list",
+    "delete": "Delete list",
+    "deleteConfirm": "Delete this list? Runs that used it are kept.",
+    "save": "Save",
+    "edit": "Edit list",
+    "remove": "Remove {{name}}",
+    "increase": "More {{name}}",
+    "decrease": "Fewer {{name}}",
+    "pickList": "Shopping list (optional)",
+    "noList": "No list",
+    "questLog": "Quest log: {{name}}",
+    "questLogCount": "{{done}} of {{total}} found",
+    "tickHint": "Opens the add item screen with this item filled in"
+  },
+  "putBack": {
+    "title": "Back under budget",
+    "one": "Put back {{name}} to save {{amount}}",
+    "many": "Put back {{count}} items to save {{amount}}",
+    "action": "Put back",
+    "undo": "Undo",
+    "done": "Put back. You're under budget."
+  },
+  "usuals": {
+    "title": "Your usuals here",
+    "a11y": "Add {{name}} at {{price}}"
   }
 }

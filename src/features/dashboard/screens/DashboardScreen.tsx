@@ -5,6 +5,9 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { RunRow } from '@/features/history/components/RunRow';
 import { LevelCard } from '@/features/levels/components/LevelCard';
+import { LevelUpCelebration } from '@/features/levels/components/LevelUpCelebration';
+import { SavingsTrendChart } from '@/features/levels/components/SavingsTrendChart';
+import { featureAccess, useEngagement } from '@/features/levels/hooks/useEngagement';
 import { useMoney } from '@/shared/hooks/useMoney';
 import { errorCode } from '@/shared/lib/errors';
 import { useSettings } from '@/shared/state/settingsStore';
@@ -22,6 +25,7 @@ export default function DashboardScreen() {
   const settings = useSettings();
   const money = useMoney();
   const { data, error, loading, reload } = useDashboard();
+  const engagement = useEngagement().data;
 
   if (!settings.onboarded) return <Redirect href="/onboarding" />;
 
@@ -29,20 +33,36 @@ export default function DashboardScreen() {
     <Stack.Screen
       options={{
         headerRight: () => (
-          <Pressable
-            testID="open-settings"
-            onPress={() => router.push('/settings')}
-            accessibilityRole="button"
-            accessibilityLabel={t('dashboard.settings')}
-            style={{
-              minWidth: TOUCH,
-              minHeight: TOUCH,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Icon name="gear" size={26} color={colors.onHero} />
-          </Pressable>
+          <View style={{ flexDirection: 'row' }}>
+            <Pressable
+              testID="open-features"
+              onPress={() => router.push('/features')}
+              accessibilityRole="button"
+              accessibilityLabel={t('dashboard.features')}
+              style={{
+                minWidth: TOUCH,
+                minHeight: TOUCH,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Icon name="grid" size={26} color={colors.onHero} />
+            </Pressable>
+            <Pressable
+              testID="open-settings"
+              onPress={() => router.push('/settings')}
+              accessibilityRole="button"
+              accessibilityLabel={t('dashboard.settings')}
+              style={{
+                minWidth: TOUCH,
+                minHeight: TOUCH,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Icon name="gear" size={26} color={colors.onHero} />
+            </Pressable>
+          </View>
         ),
       }}
     />
@@ -93,6 +113,7 @@ export default function DashboardScreen() {
       }
     >
       {header}
+      <LevelUpCelebration />
       <Hero>
         <View
           accessible
@@ -173,9 +194,135 @@ export default function DashboardScreen() {
       {completedCount > 0 ? (
         <LevelCard
           peakMinor={peakMinor}
+          recordedLevel={engagement?.recordedLevel}
           compact={!!activeRun}
           onPress={() => router.push('/levels')}
         />
+      ) : null}
+
+      {engagement && completedCount > 0 && !activeRun ? (
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <Pressable
+            testID="streak"
+            onPress={() => router.push('/badges')}
+            accessibilityRole="button"
+            accessibilityLabel={t('dashboard.streakA11y', {
+              count: engagement.streak.current,
+              best: engagement.streak.best,
+            })}
+            style={{
+              flex: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing.sm,
+              minHeight: TOUCH,
+              padding: spacing.md,
+              borderRadius: radius.lg,
+              borderWidth: 2,
+              borderBottomWidth: 5,
+              borderColor: colors.border,
+              backgroundColor: colors.surface,
+            }}
+          >
+            <Tile
+              name="fire"
+              color={engagement.streak.current > 0 ? colors.accent.orange : colors.borderStrong}
+              size={36}
+            />
+            <View style={{ flex: 1 }}>
+              <AppText variant="label">
+                {t('dashboard.streak', { count: engagement.streak.current })}
+              </AppText>
+              <AppText variant="caption" muted>
+                {t('dashboard.best', { best: engagement.streak.best })}
+              </AppText>
+            </View>
+          </Pressable>
+          <Pressable
+            testID="badges-link"
+            onPress={() => router.push('/badges')}
+            accessibilityRole="button"
+            accessibilityLabel={`${t('badges.title')}. ${t('badges.count', {
+              earned: engagement.badges.filter((b) => b.earned).length,
+              total: engagement.badges.length,
+            })}`}
+            style={{
+              flex: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing.sm,
+              minHeight: TOUCH,
+              padding: spacing.md,
+              borderRadius: radius.lg,
+              borderWidth: 2,
+              borderBottomWidth: 5,
+              borderColor: colors.border,
+              backgroundColor: colors.surface,
+            }}
+          >
+            <Tile name="medal" color={colors.accent.gold} size={36} />
+            <View style={{ flex: 1 }}>
+              <AppText variant="label">{t('badges.title')}</AppText>
+              <AppText variant="caption" muted>
+                {t('badges.count', {
+                  earned: engagement.badges.filter((b) => b.earned).length,
+                  total: engagement.badges.length,
+                })}
+              </AppText>
+            </View>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {engagement?.goal && featureAccess('savingsGoals', engagement).unlocked && !activeRun ? (
+        <Pressable
+          testID="goal-card"
+          onPress={() => router.push('/goals')}
+          accessibilityRole="button"
+          accessibilityLabel={t('dashboard.goalA11y', {
+            name: engagement.goal.name,
+            saved: money(engagement.goal.progress.savedMinor),
+            target: money(engagement.goal.targetMinor),
+          })}
+          style={{
+            gap: spacing.sm,
+            padding: spacing.lg,
+            borderRadius: radius.lg,
+            borderWidth: 2,
+            borderBottomWidth: 5,
+            borderColor: colors.border,
+            backgroundColor: colors.surface,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+            <Tile name="target" color={colors.accent.green} size={40} />
+            <View style={{ flex: 1 }}>
+              <AppText variant="caption" muted>
+                {t('dashboard.goalTitle')}
+              </AppText>
+              <AppText variant="heading" numberOfLines={1}>
+                {engagement.goal.name}
+              </AppText>
+            </View>
+            <Icon name="chev" size={20} color={colors.textMuted} />
+          </View>
+          <ProgressBar
+            valueBps={engagement.goal.progress.progressBps}
+            color={colors.accent.green}
+            height={14}
+            accessibilityLabel={engagement.goal.name}
+          />
+          <AppText variant="caption" muted>
+            {t('dashboard.goalProgress', {
+              saved: money(engagement.goal.progress.savedMinor),
+              target: money(engagement.goal.targetMinor),
+            })}
+          </AppText>
+        </Pressable>
+      ) : null}
+
+      {engagement && engagement.series.length >= 2 && !activeRun ? (
+        <SavingsTrendChart series={engagement.series} />
       ) : null}
 
       {firstLaunch ? (

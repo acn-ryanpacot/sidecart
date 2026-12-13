@@ -17,7 +17,12 @@ import { AppError } from '@/shared/lib/errors';
 import { notifyDataChanged } from '@/shared/state/dataStore';
 import { currentSettings } from '@/shared/state/settingsStore';
 
-import { CENTURY_CLUB_DEFAULT_MAJOR, CENTURY_CLUB_MAJOR } from '../levels.config';
+import {
+  CENTURY_CLUB_DEFAULT_MAJOR,
+  CENTURY_CLUB_MAJOR,
+  LEVELS,
+  type FeatureId,
+} from '../levels.config';
 import { levelStanding, type LevelStanding } from '../thresholds';
 
 /**
@@ -252,8 +257,66 @@ export async function getRunOutcome(runId: string): Promise<RunOutcome | null> {
 
 /** Starts a savings goal (level 2). Replaces any active goal. */
 export async function createGoal(name: string, targetMinor: number) {
+  await requireFeature('savingsGoals');
   if (!name.trim() || !validateGoalTarget(targetMinor)) throw new AppError('goalInvalid');
   const goal = await engagementRepo.createGoal(name, targetMinor);
   notifyDataChanged();
   return goal;
+}
+
+export interface GoalHistoryEntry {
+  id: string;
+  name: string;
+  targetMinor: number;
+  createdAt: number;
+  completedAt: number | null;
+}
+
+/** Past goals, newest first: reached ones have `completedAt`, replaced ones don't. */
+export async function listGoalHistory(): Promise<GoalHistoryEntry[]> {
+  const goals = await engagementRepo.listGoals();
+  return goals
+    .filter((g) => !g.isActive)
+    .map((g) => ({
+      id: g.id,
+      name: g.name,
+      targetMinor: g.targetMinor,
+      createdAt: g.createdAt,
+      completedAt: g.completedAt,
+    }));
+}
+
+/** Server-side check for level-gated actions, so a stale screen can't skip a lock. */
+export async function isFeatureUnlocked(feature: FeatureId): Promise<boolean> {
+  const settings = currentSettings();
+  const [savings, levels] = await Promise.all([
+    runsRepo.getSavingsStats(),
+    engagementRepo.listLevelEvents(),
+  ]);
+  const recorded = levels.reduce((max, l) => Math.max(max, l.level), 1);
+  const level = levelStanding(
+    savings.peakMinor,
+    settings.currency,
+    settings.levelScale,
+    recorded,
+  ).level;
+  return level >= (LEVELS.find((l) => l.unlocks.includes(feature))?.level ?? 1);
+}
+
+export async function requireFeature(feature: FeatureId): Promise<void> {
+  if (!(await isFeatureUnlocked(feature))) throw new AppError('featureLocked');
+}
+
+export interface QuestOptions {
+  unlocked: boolean;
+  hasPreviousRun: boolean;
+}
+
+/** What the quest picker on the start screen may offer for a store. */
+export async function getQuestOptions(storeId: string | null): Promise<QuestOptions> {
+  const [unlocked, previous] = await Promise.all([
+    isFeatureUnlocked('sideQuests'),
+    storeId ? runsRepo.listCompletedAtStore(storeId, 1) : Promise.resolve([]),
+  ]);
+  return { unlocked, hasPreviousRun: previous.length > 0 };
 }

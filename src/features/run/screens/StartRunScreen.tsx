@@ -1,10 +1,13 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 
 import { validateBudget } from '@/domain/budget';
 import { currencyDigits, minorToInputString, parseMoneyInput } from '@/domain/money';
+import { availableQuests, type QuestId } from '@/domain/quests';
+import { useFeatureAccess, useQuestOptions } from '@/features/levels/hooks/useEngagement';
+import { useLists } from '@/features/lists/hooks/useLists';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { useMoney } from '@/shared/hooks/useMoney';
 import { errorCode } from '@/shared/lib/errors';
@@ -28,13 +31,29 @@ export default function StartRunScreen() {
   const money = useMoney();
   const actions = useRunActions();
   const ctx = useStartRunContext();
+  const params = useLocalSearchParams<{ listId?: string }>();
+  const listsAccess = useFeatureAccess('shoppingLists');
+  const lists = useLists();
+  const [listId, setListId] = useState<string | null>(params.listId ?? null);
+  const [questId, setQuestId] = useState<QuestId | null>(null);
+  const pickedList = lists.data?.find((l) => l.id === listId) ?? null;
   const [pickedStoreId, setStoreId] = useState<string | null>(null);
   const [budgetText, setBudgetText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Pre-select the most recently used store until the user picks one.
-  const storeId = pickedStoreId ?? ctx.data?.defaultStoreId ?? null;
+  // A list tied to a store picks that store, unless the user picked another one.
+  const storeId = pickedStoreId ?? pickedList?.storeId ?? ctx.data?.defaultStoreId ?? null;
   const suggestions = useBudgetSuggestions(storeId);
+  const questOptions = useQuestOptions(storeId);
+  const quests = questOptions.data?.unlocked
+    ? availableQuests({
+        hasPreviousRun: questOptions.data.hasPreviousRun,
+        hasList: listId !== null,
+      })
+    : [];
+  // Drop a picked quest that no longer fits (store or list changed).
+  const chosenQuest = quests.some((q) => q.id === questId) ? questId : null;
 
   const parsed = parseMoneyInput(budgetText, currency);
   const budgetMinor = parsed.ok ? parsed.value : 0;
@@ -89,7 +108,10 @@ export default function StartRunScreen() {
     }
     setBusy(true);
     try {
-      const runId = await actions.startRun(storeId, budgetMinor);
+      const runId = await actions.startRun(storeId, budgetMinor, {
+        questId: chosenQuest,
+        listId,
+      });
       haptics.success();
       router.replace({ pathname: '/run/[runId]', params: { runId } });
     } catch (e) {
@@ -185,6 +207,61 @@ export default function StartRunScreen() {
           </AppText>
         ) : null}
       </View>
+
+      {listsAccess?.unlocked && lists.data && lists.data.length > 0 ? (
+        <View style={{ gap: spacing.sm }}>
+          <AppText variant="label">{t('lists.pickList')}</AppText>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <Row>
+              <Chip
+                label={t('lists.noList')}
+                selected={listId === null}
+                onPress={() => setListId(null)}
+              />
+              {lists.data.map((l) => (
+                <Chip
+                  key={l.id}
+                  testID={`pick-list-${l.id}`}
+                  icon="list"
+                  label={l.name}
+                  selected={l.id === listId}
+                  onPress={() => setListId(l.id)}
+                />
+              ))}
+            </Row>
+          </ScrollView>
+        </View>
+      ) : null}
+
+      {quests.length > 0 ? (
+        <View style={{ gap: spacing.sm }}>
+          <AppText variant="label">{t('quests.pick')}</AppText>
+          <Row style={{ flexWrap: 'wrap' }}>
+            <Chip
+              testID="pick-quest-none"
+              label={t('quests.none')}
+              selected={chosenQuest === null}
+              onPress={() => setQuestId(null)}
+            />
+            {quests.map((q) => (
+              <Chip
+                key={q.id}
+                testID={`pick-quest-${q.id}`}
+                icon="flag"
+                label={`${t(`quests.names.${q.id}`)} · ${t('quests.xp', { xp: q.xp })}`}
+                accessibilityLabel={`${t(`quests.names.${q.id}`)}. ${t(`quests.rules.${q.id}`)}. ${t('quests.xp', { xp: q.xp })}`}
+                selected={chosenQuest === q.id}
+                onPress={() => setQuestId(q.id)}
+              />
+            ))}
+          </Row>
+          {chosenQuest ? (
+            <AppText variant="caption" muted>
+              {t(`quests.rules.${chosenQuest}`)}
+            </AppText>
+          ) : null}
+        </View>
+      ) : null}
 
       <Keypad
         value={budgetText}

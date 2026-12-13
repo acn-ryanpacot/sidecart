@@ -1,0 +1,85 @@
+# Level-up celebration (Phase 3 acceptance): crossing ₱1,250 shows it once,
+# an over-budget run afterwards keeps the unlocked tools.
+# Run: maestro test maestro/level-up.yaml   (needs a dev build installed on a device/emulator)
+appId: com.sqd.sidecart
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: onboarding-currency-input
+- eraseText
+- inputText: PHP
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: store-name
+- inputText: SM Supermarket
+- tapOn:
+    id: onboarding-finish
+# Budget ₱5,000, spend ₱100: ₱1,500 counts (30% cap), past the ₱1,250 for level 2.
+- tapOn:
+    id: start-run
+- tapOn:
+    id: key-5
+- tapOn:
+    id: key-0
+- tapOn:
+    id: key-0
+- tapOn:
+    id: key-0
+- tapOn:
+    id: start-run-confirm
+- tapOn:
+    id: add-item
+- tapOn:
+    id: item-name
+- inputText: Eggs
+- tapOn:
+    id: item-price
+- inputText: '100'
+- tapOn:
+    id: item-add
+- tapOn:
+    id: finish-run
+- tapOn:
+    id: checkout-skip
+- assertVisible:
+    id: level-up
+- assertVisible: Level 2 · Scout
+- tapOn:
+    id: level-up-continue
+- assertNotVisible:
+    id: level-up
+- tapOn:
+    id: result-home
+# Back on the dashboard: no second celebration.
+- assertNotVisible:
+    id: level-up
+- assertVisible: Level 2 · Scout
+# Over budget: total drops, tools stay unlocked.
+- tapOn:
+    id: start-run
+- tapOn:
+    id: key-1
+- tapOn:
+    id: key-0
+- tapOn:
+    id: start-run-confirm
+- tapOn:
+    id: add-item
+- tapOn:
+    id: item-price
+- inputText: '500'
+- tapOn:
+    id: item-add
+- tapOn:
+    id: finish-run
+- tapOn:
+    id: checkout-skip
+- assertNotVisible:
+    id: level-up
+- tapOn:
+    id: result-home
+- tapOn:
+    id: open-features
+- assertVisible: Plan a trip and see its total

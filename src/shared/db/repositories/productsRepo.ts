@@ -1,9 +1,16 @@
-import { and, desc, eq, isNull, like } from 'drizzle-orm';
+import { and, desc, eq, isNull, like, max, sql } from 'drizzle-orm';
 
 import { normalizeName } from '../../../domain/text';
 import { now, stamps } from '../../lib/clock';
 import { getDatabase } from '../database';
-import { priceMemory, products, type PriceObservation, type Product } from '../schema';
+import {
+  cartItems,
+  priceMemory,
+  products,
+  runs,
+  type PriceObservation,
+  type Product,
+} from '../schema';
 
 /** Finds or creates a user product for a manually typed name. */
 export async function upsertUserProduct(
@@ -134,4 +141,38 @@ export async function latestPrice(
     .orderBy(desc(priceMemory.observedAt))
     .limit(1);
   return rows[0];
+}
+
+/**
+ * Usuals (F4): products bought most often at one store in completed runs,
+ * most frequent first. Prices come from `latestPrice` at the same store.
+ */
+export async function frequentAtStore(
+  storeId: string,
+  limit = 8,
+): Promise<{ productId: string; displayName: string; categoryId: string | null; times: number }[]> {
+  const times = sql<number>`COUNT(DISTINCT ${cartItems.runId})`;
+  return getDatabase()
+    .select({
+      productId: products.id,
+      displayName: products.displayName,
+      categoryId: products.categoryId,
+      times,
+    })
+    .from(cartItems)
+    .innerJoin(runs, eq(runs.id, cartItems.runId))
+    .innerJoin(products, eq(products.id, cartItems.productId))
+    .where(
+      and(
+        eq(runs.storeId, storeId),
+        eq(runs.status, 'completed'),
+        isNull(runs.deletedAt),
+        isNull(cartItems.deletedAt),
+        isNull(products.deletedAt),
+      ),
+    )
+    .groupBy(products.id)
+    .having(sql`${times} >= 2`)
+    .orderBy(desc(times), desc(max(cartItems.createdAt)))
+    .limit(limit);
 }

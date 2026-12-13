@@ -51,6 +51,7 @@ maestro test maestro/first-run.yaml
 maestro test maestro/resume-after-kill.yaml
 maestro test maestro/airplane-mode.yaml
 maestro test maestro/scan-flow.yaml      # types a barcode through the scanner's fallback
+maestro test maestro/level-up.yaml        # crosses level 2 and checks the celebration shows once
 ```
 
 ## Build

@@ -128,6 +128,13 @@ export default function RootLayout() {
         <Stack.Screen name="history/index" options={{ title: t('history.title') }} />
         <Stack.Screen name="history/[runId]" options={{ title: t('detail.title') }} />
         <Stack.Screen name="levels" options={{ title: t('levels.title') }} />
+        <Stack.Screen name="features" options={{ title: t('features.title') }} />
+        <Stack.Screen name="feature/[id]" options={{ presentation: 'modal', title: '' }} />
+        <Stack.Screen name="badges" options={{ title: t('badges.title') }} />
+        <Stack.Screen name="goals" options={{ title: t('goals.title') }} />
+        <Stack.Screen name="quests" options={{ title: t('quests.title') }} />
+        <Stack.Screen name="lists/index" options={{ title: t('lists.title') }} />
+        <Stack.Screen name="lists/[listId]" options={{ title: '' }} />
         <Stack.Screen name="settings/index" options={{ title: t('settings.title') }} />
         <Stack.Screen name="settings/stores" options={{ title: t('settings.stores') }} />
         <Stack.Screen

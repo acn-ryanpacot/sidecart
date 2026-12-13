@@ -149,7 +149,60 @@ approved by the product owner on 2026-12-12 before Phase 1 started.
 - **Maestro scan flow** types the barcode through the scanner's own fallback, because emulators
   have nothing to scan. It runs the same lookup code as the camera.
 
+## Phase 3: levels, streaks, badges, goals, quests and lists (2026-12-13)
+
+- **Levels never go back (B3).** The highest level reached is stored (`level_events`, one row per
+  level, insert-only), and the shown level is the higher of that and what the best total earns.
+  Badges are stored the same way (`achievements`). An over-budget run or an edit lowers the total
+  saved, but never re-locks a feature or takes a badge away.
+- **When engagement is checked:** after every finish, after editing a run's total, after a backup
+  restore, and at app start. Anything newly reached is stamped with the run's completion time, so
+  the result screen can read back exactly what that run earned.
+- **Celebration shows once.** A `celebratedLevel` setting records the last level celebrated. The
+  level-up screen shows on whichever screen has focus (result or dashboard) while the recorded
+  level is above it, and closing it or tapping "Try it" saves the new level. Several levels at once
+  get one celebration listing everything unlocked.
+- **Confetti uses React Native's `Animated`**, not Reanimated: it is a one-shot animation on the
+  native driver and works the same in tests and the web preview. With reduced motion on, there is
+  no confetti, only the card.
+- **Streak** counts consecutive completed runs at or under budget. Cancelled runs are skipped; an
+  over-budget run resets it. Editing an old run's total recomputes it.
+- **Badges:** the 8 from the spec plus **Quest Master** (5 side quests), 9 in all. **Century Club**
+  is ₱5,000 for PHP (A3). **Scanner Pro** counts scanned lines still in completed runs (B7).
+- **Savings goal:** one active at a time; a new goal sets the old one aside (kept in history,
+  marked "Replaced"). Only runs finished after the goal was set count, and progress never shows
+  below zero (B6). Reaching it completes it and earns Goal Getter.
+- **Side quests (F1)** are picked when starting a run (level 2): No snacks, Beat last time (needs a
+  finished run at that store), Coupon hunter (2+ discounts; the run coupon counts as one) and Stick
+  to the list (needs a list). They give XP and count toward Quest Master, never savings. A quest is
+  judged at checkout and again if that run's total is edited. Editing an older run does not
+  re-judge a later run's "Beat last time".
+- **XP** is only shown on the Side quests screen and the result screen. It does not affect levels,
+  which stay based on savings as the spec says.
+- **Savings trend chart** is drawn with `react-native-svg` (already installed), not `victory-native`
+  (D4). It is one line, so it needed no chart library, and victory-native's Skia engine does not
+  run in the web preview. This is easy to switch later if Phase 4 charts need more.
+- **Features hub** (new screen, from the grid icon on the dashboard) lists every tool. Locked ones
+  open a preview with what they do, a sample and how much more to save. Level 3+ tools that are
+  unlocked but not built yet say "Arrives in a future update".
+- **Locks are checked in the services too** (creating a goal or list, starting a run with a quest or
+  list), so an old link or a stale screen cannot get around them.
+- **Shopping lists** are tied to a store (optional). The estimate uses only prices paid at that
+  store; items with no price there, or sold by weight, are left out and counted. Starting a run
+  from a list unticks it, then the run shows it as a quest log: tapping an item opens the add
+  screen with the name, quantity and last price filled in, and adding it ticks it. Removing that
+  line unticks it again (undo re-ticks).
+- **List items link to a product by name**, using the same matching as typed items, so a list item
+  finds the price of something bought earlier under the same name.
+- **Put-back suggestions (F2)** appear when the cart is over budget: the cheapest single line that
+  gets back under, otherwise up to 3 lines, biggest first. What each line saves includes tax when
+  tax is added on top. One tap removes them, with one undo for all.
+- **Usuals (F4)** are products bought on 2 or more finished runs at the same store, shown as
+  one-tap chips on a blank add screen with the price paid there last. They are not level-gated.
+- **Not done in Phase 3:** the streak notification (E3) needs notifications and moves to Phase 4.
+  Lists have no reordering yet.
+
 ## Not in Phase 1
 
-Streaks, chart, badges, goals, side quests, lists (Phase 3); everything in Phase 4.
-Scanning, Open Food Facts and duplicate-scan handling arrived in Phase 2 (above).
+Streaks, chart, badges, goals, side quests, lists arrived in Phase 3 (above); everything in Phase 4
+is still to come. Scanning, Open Food Facts and duplicate-scan handling arrived in Phase 2.

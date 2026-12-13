@@ -18,6 +18,7 @@ import {
   type WeightUnit,
 } from '@/domain/lineItems';
 import { computeCheckout, canFinishRun, type CheckoutResult } from '@/domain/savings';
+import { putBackSuggestions } from '@/domain/putBack';
 import { isQuestId, type QuestId } from '@/domain/quests';
 import { localDateKey } from '@/domain/time';
 import { computeRunTotals, type RunTotals } from '@/domain/totals';
@@ -26,9 +27,11 @@ import {
   evaluateEngagement,
   judgeQuest,
   type EngagementUpdate,
+  requireFeature,
 } from '@/features/levels/services/engagementService';
 import { getDatabase, withTransaction } from '@/shared/db/database';
 import * as cart from '@/shared/db/repositories/cartItemsRepo';
+import * as listsRepo from '@/shared/db/repositories/listsRepo';
 import * as productsRepo from '@/shared/db/repositories/productsRepo';
 import * as runsRepo from '@/shared/db/repositories/runsRepo';
 import * as storesRepo from '@/shared/db/repositories/storesRepo';
@@ -53,11 +56,21 @@ export interface ItemDraft {
   productId?: string | null;
   /** Canonical barcode when the item was scanned or its barcode typed. */
   barcode?: string | null;
+  /** Shopping-list item this line ticks off (level 2). */
+  listItemId?: string | null;
 }
 
 export interface RunLine extends CartItem {
   grossMinor: number;
   lineTotalMinor: number;
+}
+
+export interface RunListItem {
+  id: string;
+  name: string;
+  quantity: number;
+  isChecked: boolean;
+  productId: string | null;
 }
 
 export interface RunView {
@@ -67,6 +80,10 @@ export interface RunView {
   remainingMinor: number;
   usageBps: number;
   level: BudgetLevel;
+  /** The list this run was started from, shown as a quest log. */
+  list: { id: string; name: string; items: RunListItem[] } | null;
+  /** F2: line ids that would bring the run back under budget, when over. */
+  putBack: string[];
 }
 
 export interface MutationResult {
@@ -87,15 +104,41 @@ export function toLineInput(item: Pick<CartItem, keyof LineInput>): LineInput {
   };
 }
 
-function buildView(run: runsRepo.RunWithStore, items: CartItem[]): RunView {
-  const totals = computeRunTotals({
+function totalsFor(run: runsRepo.RunWithStore, items: CartItem[]): RunTotals {
+  return computeRunTotals({
     items: items.map(toLineInput),
     couponMinor: run.couponMinor,
     taxRateBps: run.taxRateBps,
     taxIncluded: run.taxIncluded,
   });
+}
+
+/** F2: what removing each line would take off the estimated total, tax included. */
+function putBackFor(run: runsRepo.RunWithStore, items: CartItem[], total: number): string[] {
+  const over = total - run.budgetMinor;
+  if (over <= 0) return [];
+  const lines = items.map((item) => ({
+    id: item.id,
+    savesMinor:
+      total -
+      totalsFor(
+        run,
+        items.filter((i) => i.id !== item.id),
+      ).estimatedTotal,
+  }));
+  return putBackSuggestions(lines, over);
+}
+
+function buildView(
+  run: runsRepo.RunWithStore,
+  items: CartItem[],
+  list: RunView['list'] = null,
+): RunView {
+  const totals = totalsFor(run, items);
   const thresholds = currentSettings().alertThresholdsBps;
   return {
+    list,
+    putBack: putBackFor(run, items, totals.estimatedTotal),
     run,
     items: items.map((i) => ({
       ...i,
@@ -125,9 +168,27 @@ export async function getActiveRun(): Promise<runsRepo.RunWithStore | undefined>
   return runsRepo.getActiveRun();
 }
 
+async function loadList(run: runsRepo.RunWithStore): Promise<RunView['list']> {
+  if (!run.listId) return null;
+  const list = await listsRepo.getList(run.listId);
+  if (!list) return null;
+  const items = await listsRepo.listItems(list.id);
+  return {
+    id: list.id,
+    name: list.name,
+    items: items.map((i) => ({
+      id: i.id,
+      name: i.name,
+      quantity: i.quantity,
+      isChecked: i.isChecked,
+      productId: i.productId,
+    })),
+  };
+}
+
 export async function getRunView(runId: string): Promise<RunView> {
   const run = await requireRun(runId);
-  return buildView(run, await cart.listItems(runId));
+  return buildView(run, await cart.listItems(runId), await loadList(run));
 }
 
 /** Recomputes totals and alert state and saves them on the run row. */
@@ -146,7 +207,7 @@ async function recalc(runId: string): Promise<MutationResult> {
     firedAlertsMask: firedMask,
   });
   const updated = { ...run, firedAlertsMask: firedMask };
-  return { view: { ...view, run: updated }, newlyCrossed };
+  return { view: { ...view, run: updated, list: await loadList(run) }, newlyCrossed };
 }
 
 export interface StartRunContext {
@@ -191,6 +252,11 @@ export async function startRun(
 ): Promise<string> {
   if (validateBudget(budgetMinor)) throw new AppError('budgetInvalid');
   if (options.questId && !isQuestId(options.questId)) throw new AppError('itemInvalid');
+  if (options.questId) await requireFeature('sideQuests');
+  if (options.listId) {
+    await requireFeature('shoppingLists');
+    if (!(await listsRepo.getList(options.listId))) throw new AppError('listInvalid');
+  }
   if (await runsRepo.getActiveRun()) throw new AppError('activeRunExists');
   const store = await storesRepo.getStore(storeId);
   if (!store || store.deletedAt !== null) throw new AppError('storeMissing');
@@ -208,6 +274,8 @@ export async function startRun(
     questId: options.questId ?? null,
     listId: options.listId ?? null,
   });
+  // A list is ticked off fresh on every run.
+  if (options.listId) await listsRepo.resetChecks(options.listId);
   notifyDataChanged();
   return run.id;
 }
@@ -293,8 +361,9 @@ export async function addItem(runId: string, draft: ItemDraft): Promise<Mutation
       weightUnit: draft.pricingMode === 'weight' ? draft.weightUnit : null,
       categoryId: draft.categoryId,
       addedVia: draft.barcode ? 'scan' : 'manual',
-      listItemId: null,
+      listItemId: draft.listItemId ?? null,
     });
+    if (draft.listItemId) await listsRepo.updateListItem(draft.listItemId, { isChecked: true });
     return recalc(runId);
   });
   notifyDataChanged();
@@ -350,6 +419,8 @@ export async function removeItem(itemId: string): Promise<MutationResult> {
   if (!existing) throw new AppError('itemInvalid');
   await requireActiveRun(existing.runId);
   await cart.softDeleteItem(itemId);
+  if (existing.listItemId)
+    await listsRepo.updateListItem(existing.listItemId, { isChecked: false });
   const result = await recalc(existing.runId);
   notifyDataChanged();
   return result;
@@ -360,6 +431,7 @@ export async function restoreItem(itemId: string): Promise<MutationResult> {
   if (!existing) throw new AppError('itemInvalid');
   await requireActiveRun(existing.runId);
   await cart.restoreItem(itemId);
+  if (existing.listItemId) await listsRepo.updateListItem(existing.listItemId, { isChecked: true });
   const result = await recalc(existing.runId);
   notifyDataChanged();
   return result;
@@ -465,4 +537,28 @@ export async function suggestProducts(
       };
     }),
   );
+}
+
+/** F4: products usually bought at this store, with the price paid there last time. */
+export async function suggestUsuals(storeId: string): Promise<ProductSuggestion[]> {
+  const usual = await productsRepo.frequentAtStore(storeId);
+  const withPrice = await Promise.all(
+    usual.map(async (p) => {
+      const price = await productsRepo.latestPrice(p.productId, storeId);
+      return price
+        ? {
+            productId: p.productId,
+            name: p.displayName,
+            categoryId: p.categoryId,
+            lastPrice: {
+              unitPriceMinor: price.unitPriceMinor,
+              pricingMode: price.pricingMode,
+              weightUnit: price.weightUnit,
+              observedAt: price.observedAt,
+            },
+          }
+        : null;
+    }),
+  );
+  return withPrice.filter((p) => p !== null);
 }

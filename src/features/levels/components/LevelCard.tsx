@@ -11,18 +11,20 @@ import { levelStanding } from '../thresholds';
 
 export interface LevelCardProps {
   peakMinor: number;
+  /** Highest level recorded; the card never shows less (B3). */
+  recordedLevel?: number;
   /** One-line version, used while a run is in progress. */
   compact?: boolean;
   onPress: () => void;
 }
 
 /** The user's level on the dashboard. Tapping opens the Levels screen. */
-export function LevelCard({ peakMinor, compact, onPress }: LevelCardProps) {
+export function LevelCard({ peakMinor, recordedLevel = 1, compact, onPress }: LevelCardProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const money = useMoney();
   const { currency, levelScale } = useSettings();
-  const s = levelStanding(peakMinor, currency, levelScale);
+  const s = levelStanding(peakMinor, currency, levelScale, recordedLevel);
 
   const name = t(`levels.names.${s.def.nameKey}`);
   const title = t('levels.card', { level: s.level, name });
