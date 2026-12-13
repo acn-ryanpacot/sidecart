@@ -26,7 +26,8 @@ npm start          # Expo dev server; press "a" for Android
 npm run android    # start and open on a connected Android device/emulator
 ```
 
-Phase 1 uses only modules bundled in Expo Go, so you can also scan the QR code with Expo Go.
+The app uses only modules bundled in Expo Go (including the camera for barcode scanning), so you
+can also scan the QR code with Expo Go.
 
 **Web preview (for quick UI checks only):** expo-sqlite on web needs `SharedArrayBuffer`, which
 browsers only allow on cross-origin-isolated pages. Run `npm run web` (port 8081) and, in a second
@@ -49,6 +50,7 @@ End-to-end (needs the app installed on an emulator or device):
 maestro test maestro/first-run.yaml
 maestro test maestro/resume-after-kill.yaml
 maestro test maestro/airplane-mode.yaml
+maestro test maestro/scan-flow.yaml      # types a barcode through the scanner's fallback
 ```
 
 ## Build

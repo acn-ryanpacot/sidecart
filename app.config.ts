@@ -30,7 +30,20 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   web: {
     favicon: './assets/favicon.png',
   },
-  plugins: ['expo-router', 'expo-sqlite', 'expo-localization', 'expo-font'],
+  plugins: [
+    'expo-router',
+    'expo-sqlite',
+    'expo-localization',
+    'expo-font',
+    [
+      'expo-camera',
+      {
+        cameraPermission: 'SideCart uses the camera to scan product barcodes.',
+        microphonePermission: false,
+        recordAudioAndroid: false,
+      },
+    ],
+  ],
   experiments: {
     typedRoutes: true,
   },

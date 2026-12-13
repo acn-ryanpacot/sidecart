@@ -47,9 +47,12 @@ export default function ResultScreen() {
       }
     >
       <Hero style={{ alignItems: 'center', paddingTop: spacing.xl, gap: spacing.md }}>
-        <View style={{ alignItems: 'center' }}>
-          <Pill label={t('result.questComplete')} tone="gold" icon="flag" />
-        </View>
+        <Pill
+          label={t('result.questComplete')}
+          tone="gold"
+          icon="flag"
+          style={{ alignSelf: 'center' }}
+        />
         {/* Stars for a run under budget; none when over. Decoration only. */}
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm }}>
           <Star size={30} on={under} />

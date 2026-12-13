@@ -116,7 +116,6 @@
     "usedLabel": "{{pct}} used",
     "addManually": "Add item",
     "scan": "Scan",
-    "scanSoon": "Barcode scanning arrives in the next update.",
     "finish": "Finish run",
     "cancelRun": "Cancel run",
     "cancelConfirmTitle": "Abandon this quest?",
@@ -173,7 +172,13 @@
     "add": "Add to cart",
     "addAnother": "Add & next",
     "save": "Save changes",
-    "remove": "Put back"
+    "remove": "Put back",
+    "scanned": "Barcode {{barcode}}",
+    "foundOnline": "Name from Open Food Facts. Edit it if it's not right.",
+    "foundSaved": "You've scanned this before.",
+    "notFound": "New product. Type its name once and SideCart will remember it.",
+    "nameRequired": "Enter a name so SideCart remembers this product.",
+    "nameScan": "Name"
   },
   "categories": {
     "produce": "Produce",
@@ -299,5 +304,32 @@
     "current": "Current",
     "reached": "Reached",
     "questPath": "Quest path"
+  },
+  "scanner": {
+    "title": "Scan",
+    "guide": "Line up the barcode inside the frame",
+    "left": "{{amount}} left",
+    "torchOn": "Turn torch on",
+    "torchOff": "Turn torch off",
+    "torch": "Torch",
+    "typeBarcode": "Type code",
+    "barcodeLabel": "Barcode number",
+    "barcodeHint": "The digits under the barcode.",
+    "lookUp": "Look up",
+    "invalid": "That isn't a product barcode. Try again or type the digits.",
+    "looking": "Looking up product…",
+    "addManually": "No barcode",
+    "done": "Done",
+    "duplicateTitle": "Already in your cart",
+    "duplicateBody": "{{name}} × {{qty}}",
+    "addOneMore": "Add one more",
+    "addOneMoreA11y": "Add one more {{name}}, making {{qty}}",
+    "addNewLine": "Add as a new line",
+    "addedOneMore": "{{name}} × {{qty}}",
+    "permissionTitle": "Camera needed to scan",
+    "permissionBody": "SideCart only uses the camera to read barcodes. Nothing is recorded or uploaded. You can still type a barcode or add items without one.",
+    "allowCamera": "Allow camera",
+    "openSettings": "Open settings",
+    "permissionBlocked": "Camera access is turned off for SideCart. Turn it on in your phone's settings."
   }
 }

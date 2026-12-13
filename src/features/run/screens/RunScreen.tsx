@@ -120,7 +120,7 @@ export default function RunScreen() {
               label={t('run.scan')}
               icon="scan"
               style={{ flex: 1 }}
-              onPress={() => Alert.alert(t('run.scan'), t('run.scanSoon'))}
+              onPress={() => router.push({ pathname: '/run/[runId]/scan', params: { runId } })}
             />
             <Button
               testID="add-item"

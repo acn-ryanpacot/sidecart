@@ -43,7 +43,10 @@ export interface ItemDraft {
   discountPercentBps: number | null;
   isTaxable: boolean;
   categoryId: string | null;
+  /** A known product (from a scan or autocomplete). */
   productId?: string | null;
+  /** Canonical barcode when the item was scanned or its barcode typed. */
+  barcode?: string | null;
 }
 
 export interface RunLine extends CartItem {
@@ -201,14 +204,48 @@ function draftToLine(draft: ItemDraft): LineInput {
   };
 }
 
-/** Links a named item to a product and remembers its price at this store. */
+/** Finds the product for a scanned item, creating it when the barcode is new. */
+async function productForBarcode(draft: ItemDraft, name: string | undefined) {
+  const barcode = draft.barcode ?? null;
+  const existing = draft.productId
+    ? await productsRepo.getProduct(draft.productId)
+    : barcode
+      ? await productsRepo.findByBarcode(barcode)
+      : undefined;
+  if (existing) {
+    // The user's name and category win over looked-up ones.
+    const patch: { displayName?: string; categoryId?: string | null } = {};
+    if (name && name !== existing.displayName) patch.displayName = name;
+    if (draft.categoryId && draft.categoryId !== existing.categoryId)
+      patch.categoryId = draft.categoryId;
+    if (Object.keys(patch).length > 0) await productsRepo.updateProductDetails(existing.id, patch);
+    return existing;
+  }
+  if (!barcode) return undefined;
+  // A scanned product needs a name to be remembered.
+  if (!name) throw new AppError('itemInvalid');
+  return productsRepo.insertBarcodeProduct({
+    barcode,
+    displayName: name,
+    brand: null,
+    categoryId: draft.categoryId,
+    source: 'user',
+  });
+}
+
+/** Links an item to a product and remembers its price at this store. */
 async function rememberProduct(
   run: runsRepo.RunWithStore,
   draft: ItemDraft,
 ): Promise<string | null> {
-  const name = draft.name?.trim();
-  if (!name) return null;
-  const product = await productsRepo.upsertUserProduct(name, draft.categoryId);
+  const name = draft.name?.trim() || undefined;
+  const product =
+    draft.productId || draft.barcode
+      ? await productForBarcode(draft, name)
+      : name
+        ? await productsRepo.upsertUserProduct(name, draft.categoryId)
+        : undefined;
+  if (!product) return null;
   await productsRepo.recordPrice({
     productId: product.id,
     storeId: run.storeId,
@@ -235,7 +272,7 @@ export async function addItem(runId: string, draft: ItemDraft): Promise<Mutation
       ...line,
       weightUnit: draft.pricingMode === 'weight' ? draft.weightUnit : null,
       categoryId: draft.categoryId,
-      addedVia: 'manual',
+      addedVia: draft.barcode ? 'scan' : 'manual',
       listItemId: null,
     });
     return recalc(runId);
@@ -252,7 +289,12 @@ export async function updateItem(itemId: string, draft: ItemDraft): Promise<Muta
     const existing = await cart.getItem(itemId);
     if (!existing) throw new AppError('itemInvalid');
     const run = await requireActiveRun(existing.runId);
-    const productId = (await rememberProduct(run, draft)) ?? existing.productId;
+    // A scanned line keeps its barcode product when edited.
+    const linked =
+      existing.addedVia === 'scan' && !draft.productId
+        ? { ...draft, productId: existing.productId }
+        : draft;
+    const productId = (await rememberProduct(run, linked)) ?? existing.productId;
     await cart.updateItem(itemId, {
       productId,
       name: draft.name?.trim() || null,
@@ -260,6 +302,23 @@ export async function updateItem(itemId: string, draft: ItemDraft): Promise<Muta
       weightUnit: draft.pricingMode === 'weight' ? draft.weightUnit : null,
       categoryId: draft.categoryId,
     });
+    return recalc(existing.runId);
+  });
+  notifyDataChanged();
+  return result;
+}
+
+/** Adds one more of an existing "each" line, e.g. when the same barcode is scanned again. */
+export async function incrementItem(itemId: string): Promise<MutationResult> {
+  const db = getDatabase();
+  const result = await withTransaction(db, async () => {
+    const existing = await cart.getItem(itemId);
+    if (!existing || existing.deletedAt !== null || existing.pricingMode !== 'each')
+      throw new AppError('itemInvalid');
+    await requireActiveRun(existing.runId);
+    const quantity = existing.quantity + 1;
+    if (validateLine({ ...toLineInput(existing), quantity })) throw new AppError('itemInvalid');
+    await cart.updateItem(itemId, { quantity });
     return recalc(existing.runId);
   });
   notifyDataChanged();

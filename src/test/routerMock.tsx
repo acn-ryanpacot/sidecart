@@ -29,5 +29,13 @@ export const routerModule = {
     return <Text testID="redirect">{href}</Text>;
   },
   Stack: { Screen: () => null },
+  useIsFocused: () => true,
+  // Runs the callback once on mount, like a screen gaining focus.
+  useFocusEffect: (cb: () => void | (() => void)) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { useEffect } = require('react') as typeof import('react');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useEffect(cb, []);
+  },
   Link: () => null,
 };

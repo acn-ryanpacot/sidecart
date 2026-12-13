@@ -25,9 +25,20 @@ import { haptics } from '@/shared/lib/haptics';
 import { logger } from '@/shared/lib/logger';
 import { useSettings } from '@/shared/state/settingsStore';
 import { CATEGORY_LOOK } from '@/shared/ui/icons';
-import { AppText, Button, Chip, Field, Row, Segmented, ToggleRow } from '@/shared/ui/primitives';
+import {
+  AppText,
+  Button,
+  Chip,
+  Field,
+  Pill,
+  Row,
+  Segmented,
+  ToggleRow,
+} from '@/shared/ui/primitives';
 import { Screen } from '@/shared/ui/Screen';
 import { spacing, TOUCH, useTheme } from '@/shared/ui/theme';
+
+import { useScanActions, type ScanPrefill } from '@/features/scanner/hooks/useScanActions';
 
 import { useCategories } from '../hooks/useCategories';
 import {
@@ -54,12 +65,35 @@ interface FormState {
   lastPaidAt: number | null;
 }
 
+/** Set when the item comes from the scanner. */
+interface ScanContext {
+  barcode: string | null;
+  productId: string | null;
+  found: 'saved' | 'online' | 'none';
+  prefill: ScanPrefill | null;
+}
+
 export default function ItemEditorScreen() {
-  const { runId, itemId } = useLocalSearchParams<{ runId: string; itemId?: string }>();
+  const params = useLocalSearchParams<{
+    runId: string;
+    itemId?: string;
+    barcode?: string;
+    productId?: string;
+    found?: 'saved' | 'online' | 'none';
+  }>();
+  const { runId, itemId, barcode, productId, found } = params;
   const { colors } = useTheme();
   const actions = useRunActions();
+  const scanActions = useScanActions();
   const runView = useAsyncData(() => actions.getRunView(runId), [runId]);
-  if (!runView.data) {
+  const prefill = useAsyncData(
+    async () =>
+      productId && runView.data
+        ? scanActions.getScanPrefill(productId, runView.data.run.storeId)
+        : null,
+    [productId, runView.data?.run.storeId],
+  );
+  if (!runView.data || (productId && prefill.loading)) {
     return (
       <Screen>
         <ActivityIndicator color={colors.primary} />
@@ -67,8 +101,23 @@ export default function ItemEditorScreen() {
     );
   }
   const editing = runView.data.items.find((i) => i.id === itemId);
+  const scan: ScanContext | undefined =
+    !editing && (barcode || productId)
+      ? {
+          barcode: barcode ?? null,
+          productId: productId ?? null,
+          found: found ?? 'none',
+          prefill: prefill.data ?? null,
+        }
+      : undefined;
   return (
-    <ItemForm key={editing?.id ?? 'new'} runId={runId} view={runView.data} editing={editing} />
+    <ItemForm
+      key={editing?.id ?? `${barcode ?? ''}:${productId ?? ''}`}
+      runId={runId}
+      view={runView.data}
+      editing={editing}
+      scan={scan}
+    />
   );
 }
 
@@ -76,10 +125,12 @@ function ItemForm({
   runId,
   view,
   editing,
+  scan,
 }: {
   runId: string;
   view: RunView;
   editing: RunLine | undefined;
+  scan?: ScanContext;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -122,7 +173,27 @@ function ItemForm({
           : '',
     lastPaidAt: null,
   });
-  const [form, setForm] = useState<FormState>(() => (editing ? fromItem(editing) : blank()));
+  const fromScan = (s: ScanContext): FormState => {
+    const p = s.prefill;
+    const last = p?.lastPrice;
+    return {
+      ...blank(),
+      name: p?.name ?? '',
+      categoryId: p?.categoryId ?? null,
+      isTaxable: p?.categoryTaxable ?? true,
+      ...(last
+        ? {
+            price: minorToInputString(last.unitPriceMinor, currency),
+            mode: last.pricingMode,
+            weightUnit: last.weightUnit ?? settings.weightUnit,
+            lastPaidAt: last.observedAt,
+          }
+        : {}),
+    };
+  };
+  const [form, setForm] = useState<FormState>(() =>
+    editing ? fromItem(editing) : scan ? fromScan(scan) : blank(),
+  );
   const [suggestions, setSuggestions] = useState<ProductSuggestion[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -180,7 +251,10 @@ function ItemForm({
     form.discountKind === 'amount' && form.discount.trim() !== ''
       ? parseMoneyInput(form.discount, currency)
       : { ok: true as const, value: 0 };
+  // A new scanned product must be named so the barcode can be remembered.
+  const needsName = !!scan && !scan.productId && form.name.trim() === '';
   const errors = {
+    name: needsName ? t('item.nameRequired') : null,
     price: !price.ok ? t(`money.${price.error}`) : null,
     weight: form.mode === 'weight' && weightMilli === null ? t('item.weightInvalid') : null,
     discount:
@@ -190,7 +264,7 @@ function ItemForm({
           ? t(`money.${discountAmount.error}`)
           : null,
   };
-  const valid = !errors.price && !errors.weight && !errors.discount;
+  const valid = !errors.name && !errors.price && !errors.weight && !errors.discount;
 
   const draft: ItemDraft | null =
     !valid || !price.ok || !discountAmount.ok
@@ -206,6 +280,8 @@ function ItemForm({
           discountPercentBps,
           isTaxable: form.isTaxable,
           categoryId: form.categoryId,
+          productId: scan?.productId ?? null,
+          barcode: scan?.barcode ?? null,
         };
 
   const lineTotal = draft
@@ -271,6 +347,15 @@ function ItemForm({
               onPress={() => void save(false)}
             />
           </Row>
+        ) : scan ? (
+          <Button
+            testID="item-add"
+            variant="go"
+            icon="cart"
+            label={t('item.add')}
+            loading={busy}
+            onPress={() => void save(false)}
+          />
         ) : (
           <Row>
             <Button
@@ -299,12 +384,28 @@ function ItemForm({
       <View style={{ gap: spacing.xs }}>
         <Field
           testID="item-name"
-          label={t('item.name')}
+          label={scan ? t('item.nameScan') : t('item.name')}
           placeholder={t('item.namePlaceholder')}
           value={form.name}
           onChangeText={onNameChange}
           autoCapitalize="sentences"
+          autoFocus={!!scan && form.name === '' && !submitted}
+          error={show(errors.name)}
         />
+        {scan ? (
+          <View testID="item-scan-info" style={{ gap: spacing.xs }}>
+            {scan.barcode ? (
+              <Pill tone="blue" icon="scan" label={t('item.scanned', { barcode: scan.barcode })} />
+            ) : null}
+            <AppText variant="caption" muted>
+              {scan.found === 'online'
+                ? t('item.foundOnline')
+                : scan.found === 'saved'
+                  ? t('item.foundSaved')
+                  : t('item.notFound')}
+            </AppText>
+          </View>
+        ) : null}
         {suggestions.map((s) => (
           <Pressable
             key={s.productId}
@@ -351,7 +452,7 @@ function ItemForm({
           onChangeText={(price) => set({ price, lastPaidAt: null })}
           keyboardType={decimalPad}
           error={show(errors.price)}
-          autoFocus={!editing}
+          autoFocus={!editing && (!scan || (form.name !== '' && !form.lastPaidAt))}
         />
         {form.lastPaidAt ? (
           <AppText variant="caption" muted>

@@ -116,6 +116,7 @@ export default function RootLayout() {
           name="run/[runId]/item"
           options={{ presentation: 'modal', title: t('item.addTitle') }}
         />
+        <Stack.Screen name="run/[runId]/scan" options={{ title: t('scanner.title') }} />
         <Stack.Screen name="run/[runId]/checkout" options={{ title: t('checkout.title') }} />
         <Stack.Screen
           name="run/[runId]/result"

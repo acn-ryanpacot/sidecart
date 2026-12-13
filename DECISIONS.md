@@ -114,7 +114,42 @@ approved by the product owner on 2026-12-12 before Phase 1 started.
 - The coin shows a peso sign. If other currencies get real use, it should take the currency symbol.
 - Copy changes: onboarding ends with "Start my first quest"; the cancel dialog asks "Abandon this quest?".
 
+## Phase 2: scanning and price memory (2026-12-13)
+
+- **One barcode form per product.** Codes are stored as EAN-13 (UPC-A gets a leading 0, UPC-E is
+  expanded first); EAN-8 stays 8 digits. So a product matches whether the camera reads it as UPC-A,
+  UPC-E or EAN-13. Codes with a wrong check digit are rejected as misreads.
+- **Typed 8-digit codes** are read as EAN-8 first, then UPC-E, because the typed code has no
+  symbology. The camera passes its type, so scans are unambiguous.
+- **Lookup order:** this device's products, then Open Food Facts, then Open Products Facts and
+  Open Beauty Facts at the same time, all within one 3-second limit. Offline, timeouts, rate limits
+  (429) and "not found" all fall through quietly to "type the name".
+- **In-store codes** (EAN-13 prefixes 20–29, UPC number systems 2 and 4) skip the online lookup:
+  stores print them and no public database has them. They are still remembered per store.
+- **Looked-up names are saved straight away**, as `source = openfoodfacts`, so the next scan works
+  offline. Results from the two sister databases use the same source value, to avoid a schema
+  change. If the user edits the name or category, their version replaces the looked-up one.
+- **The brand goes in front of the name** unless the name already contains it.
+- **A new scanned product must be named** before it can be added, so the barcode can be remembered.
+  Quick-add without a name (F3) still works for manual entry.
+- **The add screen is the existing item editor in "scan mode"**, opened as a modal, instead of a
+  separate bottom sheet. It has every field (weight, discount, category) and keeps one code path.
+  With a remembered price, adding takes one tap after the scan. The price field is not focused in
+  that case, so the keyboard does not cover the button.
+- **Duplicate scans** offer "Add one more" only for lines priced per item. A weighed line always
+  gets a new line. A line that was put back does not count.
+- **No new price observation for "Add one more"**: the price has not changed.
+- **A scanned product and a typed product with the same name stay separate.** Merging them could
+  link the wrong barcode. Autocomplete may show both.
+- **The camera only runs while the scanner is on screen**, so it is released on the add screen.
+- **Permission:** the app asks only when the user taps "Allow camera". If Android will not ask
+  again, the button opens system settings. Typing the code and adding without a barcode always work.
+- **The User-Agent header** (`SideCart/<version> (<platform>)`) is sent from the app but not from
+  the web preview, where browsers do not allow it. No contact details are sent.
+- **Maestro scan flow** types the barcode through the scanner's own fallback, because emulators
+  have nothing to scan. It runs the same lookup code as the camera.
+
 ## Not in Phase 1
 
-Streaks, chart, badges, goals, side quests, lists (Phase 3); scanning, Open Food
-Facts, duplicate-scan handling (Phase 2); everything in Phase 4.
+Streaks, chart, badges, goals, side quests, lists (Phase 3); everything in Phase 4.
+Scanning, Open Food Facts and duplicate-scan handling arrived in Phase 2 (above).

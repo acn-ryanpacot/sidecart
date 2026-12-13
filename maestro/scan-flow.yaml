@@ -1,0 +1,90 @@
+# Scan flow with a mocked barcode (Phase 2 acceptance).
+# Emulators have no real barcode to point at, so the code is typed through the
+# scanner's "Type code" fallback, which runs the same lookup as the camera.
+# Airplane mode makes the online lookup fail, so the user names the product.
+# Run: maestro test maestro/scan-flow.yaml   (needs a dev build on an Android device/emulator)
+appId: com.sqd.sidecart
+---
+- launchApp:
+    clearState: true
+- setAirplaneMode: enabled
+- tapOn:
+    id: onboarding-currency-input
+- eraseText
+- inputText: PHP
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: store-name
+- inputText: SM Supermarket
+- tapOn:
+    id: onboarding-finish
+- tapOn:
+    id: start-run
+- tapOn:
+    id: key-5
+- tapOn:
+    id: key-0
+- tapOn:
+    id: key-0
+- tapOn:
+    id: start-run-confirm
+- tapOn:
+    id: scan
+- assertVisible:
+    id: scanner-screen
+# First scan offline: unknown product, the user types the name and price.
+- tapOn:
+    id: scanner-type
+- tapOn:
+    id: scanner-code-input
+- inputText: '4800017001030'
+- tapOn:
+    id: scanner-lookup
+- assertVisible:
+    id: item-scan-info
+- tapOn:
+    id: item-name
+- inputText: Pancit Canton
+- tapOn:
+    id: item-price
+- inputText: '22.50'
+- tapOn:
+    id: item-add
+# Back on the scanner, ready for the next item.
+- assertVisible:
+    id: scanner-screen
+- assertVisible: ₱477.50 left
+# Same barcode again: offer one more instead of a new line.
+- tapOn:
+    id: scanner-type
+- tapOn:
+    id: scanner-code-input
+- inputText: '4800017001030'
+- tapOn:
+    id: scanner-lookup
+- assertVisible:
+    id: scanner-duplicate
+- tapOn:
+    id: scanner-one-more
+- assertVisible: Pancit Canton × 2
+- assertVisible: ₱455.00 left
+# A new line pre-fills the remembered price: one tap to add.
+- tapOn:
+    id: scanner-type
+- tapOn:
+    id: scanner-code-input
+- inputText: '4800017001030'
+- tapOn:
+    id: scanner-lookup
+- tapOn:
+    id: scanner-new-line
+- assertVisible: Last paid here on.*
+- tapOn:
+    id: item-add
+- assertVisible: ₱432.50 left
+- tapOn:
+    id: scanner-done
+- assertVisible:
+    id: run-screen
+- setAirplaneMode: disabled

@@ -41,6 +41,60 @@ export async function upsertUserProduct(
   return { ...row, deletedAt: null };
 }
 
+export async function getProduct(id: string): Promise<Product | undefined> {
+  const rows = await getDatabase()
+    .select()
+    .from(products)
+    .where(and(eq(products.id, id), isNull(products.deletedAt)))
+    .limit(1);
+  return rows[0];
+}
+
+/** Looks a product up by its canonical barcode. */
+export async function findByBarcode(barcode: string): Promise<Product | undefined> {
+  const rows = await getDatabase()
+    .select()
+    .from(products)
+    .where(and(eq(products.barcode, barcode), isNull(products.deletedAt)))
+    .limit(1);
+  return rows[0];
+}
+
+/** Saves a product that has a barcode: from an online lookup, or named by the user. */
+export async function insertBarcodeProduct(input: {
+  barcode: string;
+  displayName: string;
+  brand: string | null;
+  categoryId: string | null;
+  source: Product['source'];
+}): Promise<Product> {
+  const row = {
+    ...stamps(),
+    barcode: input.barcode,
+    normalizedName: normalizeName(input.displayName),
+    displayName: input.displayName.trim(),
+    brand: input.brand,
+    categoryId: input.categoryId,
+    source: input.source,
+  };
+  await getDatabase().insert(products).values(row);
+  return { ...row, deletedAt: null };
+}
+
+/** The user's name and category win over looked-up ones. */
+export async function updateProductDetails(
+  id: string,
+  patch: { displayName?: string; categoryId?: string | null },
+): Promise<void> {
+  const set: Partial<Product> = { updatedAt: now() };
+  if (patch.displayName !== undefined) {
+    set.displayName = patch.displayName.trim();
+    set.normalizedName = normalizeName(patch.displayName);
+  }
+  if (patch.categoryId !== undefined) set.categoryId = patch.categoryId;
+  await getDatabase().update(products).set(set).where(eq(products.id, id));
+}
+
 /** Autocomplete: products whose normalized name contains the query. */
 export async function searchProducts(query: string, limit = 8): Promise<Product[]> {
   const q = normalizeName(query);

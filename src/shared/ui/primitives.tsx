@@ -252,16 +252,18 @@ export function Pill({
   tone = 'grey',
   icon,
   testID,
+  style,
 }: {
   label: string;
   tone?: Tone;
   icon?: IconName | ReactNode;
   testID?: string;
+  style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useTheme();
   const t = colors.tint[tone];
   return (
-    <View testID={testID} style={[styles.pill, { backgroundColor: t.bg }]}>
+    <View testID={testID} style={[styles.pill, { backgroundColor: t.bg }, style]}>
       {typeof icon === 'string' ? (
         <Icon name={icon as IconName} size={12} color={t.ink} strokeWidth={3} />
       ) : (
