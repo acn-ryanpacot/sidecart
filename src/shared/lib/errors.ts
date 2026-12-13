@@ -10,6 +10,9 @@ export type AppErrorCode =
   | 'backupInvalid'
   | 'backupNewerVersion'
   | 'fileUnavailable'
+  | 'goalInvalid'
+  | 'listInvalid'
+  | 'featureLocked'
   | 'unknown';
 
 export class AppError extends Error {

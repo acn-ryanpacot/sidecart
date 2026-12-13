@@ -15,6 +15,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { loadSettings } from '@/features/settings/services/settingsService';
+import { evaluateEngagement } from '@/features/levels/services/engagementService';
 import { initAppDatabase } from '@/shared/db/expoClient';
 import { seedCategories } from '@/shared/db/repositories/categoriesRepo';
 import { logger } from '@/shared/lib/logger';
@@ -44,6 +45,8 @@ export default function RootLayout() {
       await initAppDatabase();
       await seedCategories();
       await loadSettings();
+      // Records levels and badges earned by data from before this version or a restore.
+      await evaluateEngagement();
     })()
       .then(() => {
         if (alive) setReady(true);

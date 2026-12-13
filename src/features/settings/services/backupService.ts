@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { toCsv } from '@/domain/text';
 import { lineTotalMinor } from '@/domain/lineItems';
 import { minorToInputString } from '@/domain/money';
+import { evaluateEngagement } from '@/features/levels/services/engagementService';
 import { migrations } from '@/shared/db/migrations';
 import * as backupRepo from '@/shared/db/repositories/backupRepo';
 import { seedCategories } from '@/shared/db/repositories/categoriesRepo';
@@ -77,6 +78,7 @@ export async function restoreBackup(text: string): Promise<void> {
   }
   await seedCategories();
   await loadSettings();
+  await evaluateEngagement();
   notifyDataChanged();
 }
 

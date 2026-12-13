@@ -34,7 +34,10 @@
     "unknown": "Something went wrong. Please try again.",
     "dbFailed": "SideCart couldn't open its database.",
     "storeNameRequired": "Enter a store name.",
-    "taxRateInvalid": "Enter a tax rate between 0 and 100%."
+    "taxRateInvalid": "Enter a tax rate between 0 and 100%.",
+    "goalInvalid": "Give the goal a name and a target above zero.",
+    "listInvalid": "Give the list a name.",
+    "featureLocked": "Reach the level that unlocks this first."
   },
   "money": {
     "empty": "Enter an amount.",

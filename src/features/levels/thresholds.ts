@@ -1,4 +1,4 @@
-import { levelProgress, type LevelProgress } from '@/domain/levels';
+import { ratchetedProgress, type LevelProgress } from '@/domain/levels';
 import { majorToMinor, type Minor } from '@/domain/money';
 
 import { CURRENCY_THRESHOLDS, LEVELS, type LevelDef } from './levels.config';
@@ -18,13 +18,15 @@ export interface LevelStanding extends LevelProgress {
   thresholdsMinor: Minor[];
 }
 
+/** `recordedLevel` is the highest level ever reached (the ratchet); levels never go down. */
 export function levelStanding(
   peakMinor: Minor,
   currency: string,
   levelScale: number,
+  recordedLevel = 1,
 ): LevelStanding {
   const thresholdsMinor = levelThresholdsMinor(currency, levelScale);
-  const progress = levelProgress(peakMinor, thresholdsMinor);
+  const progress = ratchetedProgress(peakMinor, thresholdsMinor, recordedLevel);
   const def = LEVELS[progress.level - 1] ?? LEVELS[0]!;
   const nextDef = progress.nextLevel ? (LEVELS[progress.nextLevel - 1] ?? null) : null;
   return { ...progress, def, nextDef, thresholdsMinor };

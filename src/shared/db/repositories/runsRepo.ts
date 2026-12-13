@@ -13,6 +13,8 @@ export interface NewRunInput {
   taxRateBps: number;
   taxIncluded: boolean;
   startedAt: number;
+  questId?: string | null;
+  listId?: string | null;
 }
 
 export interface RunWithStore extends Run {
@@ -32,6 +34,9 @@ export async function createRun(input: NewRunInput): Promise<Run> {
   const row = {
     ...stamps(),
     ...input,
+    questId: input.questId ?? null,
+    questCompleted: null,
+    listId: input.listId ?? null,
     status: 'active' as const,
     completedAt: null,
     couponMinor: 0,
@@ -82,6 +87,9 @@ export type RunPatch = Partial<
     | 'savingsMinor'
     | 'creditedSavingsMinor'
     | 'note'
+    | 'questId'
+    | 'questCompleted'
+    | 'listId'
   >
 >;
 

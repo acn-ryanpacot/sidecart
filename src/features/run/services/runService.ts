@@ -18,9 +18,15 @@ import {
   type WeightUnit,
 } from '@/domain/lineItems';
 import { computeCheckout, canFinishRun, type CheckoutResult } from '@/domain/savings';
+import { isQuestId, type QuestId } from '@/domain/quests';
 import { localDateKey } from '@/domain/time';
 import { computeRunTotals, type RunTotals } from '@/domain/totals';
 import { SAVINGS_CAP_BPS } from '@/features/levels/levels.config';
+import {
+  evaluateEngagement,
+  judgeQuest,
+  type EngagementUpdate,
+} from '@/features/levels/services/engagementService';
 import { getDatabase, withTransaction } from '@/shared/db/database';
 import * as cart from '@/shared/db/repositories/cartItemsRepo';
 import * as productsRepo from '@/shared/db/repositories/productsRepo';
@@ -171,8 +177,20 @@ export async function checkBudgetInflated(storeId: string, budgetMinor: number):
   return isBudgetInflated(budgetMinor, await runsRepo.listCompletedAtStore(storeId, 5));
 }
 
-export async function startRun(storeId: string, budgetMinor: number): Promise<string> {
+export interface StartOptions {
+  /** Side quest (F1), level 2+. */
+  questId?: QuestId | null;
+  /** Shopping list to load, level 2+. */
+  listId?: string | null;
+}
+
+export async function startRun(
+  storeId: string,
+  budgetMinor: number,
+  options: StartOptions = {},
+): Promise<string> {
   if (validateBudget(budgetMinor)) throw new AppError('budgetInvalid');
+  if (options.questId && !isQuestId(options.questId)) throw new AppError('itemInvalid');
   if (await runsRepo.getActiveRun()) throw new AppError('activeRunExists');
   const store = await storesRepo.getStore(storeId);
   if (!store || store.deletedAt !== null) throw new AppError('storeMissing');
@@ -187,6 +205,8 @@ export async function startRun(storeId: string, budgetMinor: number): Promise<st
     taxRateBps: store.taxRateBps,
     taxIncluded: store.taxIncluded,
     startedAt,
+    questId: options.questId ?? null,
+    listId: options.listId ?? null,
   });
   notifyDataChanged();
   return run.id;
@@ -359,6 +379,7 @@ export interface FinishResult extends CheckoutResult {
   budgetMinor: number;
   lifetimeBeforeMinor: number;
   lifetimeAfterMinor: number;
+  engagement: EngagementUpdate;
 }
 
 export async function finishRun(
@@ -377,16 +398,21 @@ export async function finishRun(
       enteredActualMinor,
       SAVINGS_CAP_BPS,
     );
+    const at = now();
     await runsRepo.updateRun(runId, {
       status: 'completed',
-      completedAt: now(),
+      completedAt: at,
       actualTotalMinor: checkout.actualTotalMinor,
       savingsMinor: checkout.savingsMinor,
       creditedSavingsMinor: checkout.creditedSavingsMinor,
     });
     const after = await runsRepo.getSavingsStats();
+    // Badges, levels and goals are recorded with the run's completion time.
+    await judgeQuest(runId);
+    const engagement = await evaluateEngagement(at);
     return {
       ...checkout,
+      engagement,
       runId,
       budgetMinor: run.budgetMinor,
       lifetimeBeforeMinor: before.lifetimeMinor,

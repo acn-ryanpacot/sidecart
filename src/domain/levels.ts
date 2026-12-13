@@ -38,3 +38,22 @@ export function levelProgress(peakMinor: Minor, thresholdsMinor: readonly Minor[
     progressBps: Math.floor(((peak - current) * 10_000) / (next - current)),
   };
 }
+
+/**
+ * Level ratchet (DECISIONS B3): the level is the higher of the one earned by the
+ * current peak and the highest level ever recorded, so editing an old run can
+ * lower the total but never takes a level away.
+ */
+export function ratchetedProgress(
+  peakMinor: Minor,
+  thresholdsMinor: readonly Minor[],
+  recordedLevel: number,
+): LevelProgress {
+  const floorIdx = Math.min(Math.max(recordedLevel, 1), thresholdsMinor.length) - 1;
+  const floor = thresholdsMinor[floorIdx] ?? 0;
+  const progress = levelProgress(Math.max(peakMinor, floor), thresholdsMinor);
+  if (progress.nextLevel === null) return progress;
+  // The amount still needed is always measured from the real peak.
+  const next = thresholdsMinor[progress.nextLevel - 1] ?? 0;
+  return { ...progress, toNextMinor: next - Math.max(0, peakMinor) };
+}

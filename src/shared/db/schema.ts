@@ -78,6 +78,12 @@ export const runs = sqliteTable(
     creditedSavingsMinor: integer('credited_savings_minor'),
     firedAlertsMask: integer('fired_alerts_mask').notNull().default(0),
     note: text('note'),
+    /** Optional side quest picked at start (F1); id from quests.config. */
+    questId: text('quest_id'),
+    /** Whether the side quest was done; null until the run is finished. */
+    questCompleted: bool('quest_completed'),
+    /** Shopping list loaded into this run, if any. */
+    listId: text('list_id').references(() => shoppingLists.id),
   },
   (t) => [
     index('runs_status_completed_idx').on(t.status, t.completedAt),

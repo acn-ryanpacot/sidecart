@@ -15,6 +15,8 @@ export interface AppSettings {
   weightUnit: WeightUnit;
   /** B4: multiplies level thresholds for currencies without an explicit table. */
   levelScale: number;
+  /** Highest level whose celebration has been shown (shown exactly once). */
+  celebratedLevel: number;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -26,6 +28,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   hapticsEnabled: true,
   weightUnit: 'kg',
   levelScale: 1,
+  celebratedLevel: 1,
 };
 
 interface SettingsState {

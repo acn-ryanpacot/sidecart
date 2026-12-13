@@ -1,6 +1,7 @@
 import { computeCheckout } from '@/domain/savings';
 import { getRunView, type RunView } from '@/features/run/services/runService';
 import { SAVINGS_CAP_BPS } from '@/features/levels/levels.config';
+import { evaluateEngagement, judgeQuest } from '@/features/levels/services/engagementService';
 import * as runsRepo from '@/shared/db/repositories/runsRepo';
 import { AppError } from '@/shared/lib/errors';
 import { notifyDataChanged } from '@/shared/state/dataStore';
@@ -39,5 +40,9 @@ export async function editActualTotal(runId: string, actualMinor: number): Promi
     savingsMinor: checkout.savingsMinor,
     creditedSavingsMinor: checkout.creditedSavingsMinor,
   });
+  // Savings, streak, quest, badges and level all follow the new total; levels and
+  // badges already earned are kept (B3).
+  await judgeQuest(runId);
+  await evaluateEngagement();
   notifyDataChanged();
 }
