@@ -1,13 +1,14 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { useDashboard } from '@/features/dashboard/hooks/useDashboard';
 import { useRunDetail } from '@/features/history/hooks/useHistory';
 import { useMoney } from '@/shared/hooks/useMoney';
-import { AppText, Button, Card } from '@/shared/ui/primitives';
+import { Coin, Star, Tile } from '@/shared/ui/icons';
+import { AppText, Button, Card, Hero, Pill } from '@/shared/ui/primitives';
 import { Screen } from '@/shared/ui/Screen';
-import { useTheme } from '@/shared/ui/theme';
+import { spacing, useTheme } from '@/shared/ui/theme';
 
 /** Checkout result. Reads from the database, so it survives a reload. */
 export default function ResultScreen() {
@@ -39,36 +40,55 @@ export default function ResultScreen() {
       footer={
         <Button
           testID="result-home"
+          variant="go"
           label={t('result.home')}
           onPress={() => router.dismissTo('/')}
         />
       }
     >
-      <Card>
-        <AppText variant="label" muted>
+      <Hero style={{ alignItems: 'center', paddingTop: spacing.xl, gap: spacing.md }}>
+        <View style={{ alignItems: 'center' }}>
+          <Pill label={t('result.questComplete')} tone="gold" icon="flag" />
+        </View>
+        {/* Stars for a run under budget; none when over. Decoration only. */}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm }}>
+          <Star size={30} on={under} />
+          <Star size={44} on={under} />
+          <Star size={30} on={under} />
+        </View>
+        <AppText variant="label" color={colors.heroMuted}>
           {under ? t('result.saved') : t('result.over')}
         </AppText>
-        <AppText
-          testID="result-savings"
-          variant="display"
-          color={under ? colors.positive : colors.negative}
-          adjustsFontSizeToFit
-          numberOfLines={1}
-        >
-          {under ? '▲ ' : '▼ '}
-          {money(Math.abs(savings))}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          {under ? <Coin size={40} /> : null}
+          <AppText
+            testID="result-savings"
+            variant="display"
+            color={under ? colors.onHero : colors.tint.red.bg}
+            adjustsFontSizeToFit
+            numberOfLines={1}
+            style={{ flexShrink: 1 }}
+          >
+            {under ? '+' : ''}
+            {money(Math.abs(savings))}
+          </AppText>
+        </View>
+        <AppText center color={colors.onHero}>
+          {under ? t('result.underBudget') : t('result.overBudget')}
         </AppText>
-        <AppText>{under ? t('result.underBudget') : t('result.overBudget')}</AppText>
         {credited < savings ? (
-          <AppText variant="caption" muted>
+          <AppText variant="caption" center color={colors.heroMuted}>
             {t('result.capped', { amount: money(credited) })}
           </AppText>
         ) : null}
-      </Card>
+      </Hero>
       <Card>
-        <AppText variant="label" muted>
-          {t('result.lifetime')}
-        </AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <Tile name="coins" color={colors.accent.gold} size={40} />
+          <AppText variant="label" muted style={{ flex: 1 }}>
+            {t('result.lifetime')}
+          </AppText>
+        </View>
         <AppText
           testID="result-lifetime"
           variant="title"

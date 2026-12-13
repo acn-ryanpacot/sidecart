@@ -54,7 +54,8 @@
     "scaleTitle": "Level pacing",
     "scaleBody": "Levels are sized for US dollars. Enter roughly how many {{currency}} equal one US dollar so levels feel fair.",
     "scaleLabel": "{{currency}} per US dollar",
-    "start": "Let's go"
+    "start": "Start my first quest",
+    "stepOf": "Step {{n}} of {{total}}"
   },
   "store": {
     "name": "Store name",
@@ -78,7 +79,13 @@
     "welcomeTitle": "Ready for your first side quest?",
     "welcomeBody": "Set a budget, shop, and keep what you don't spend as savings.",
     "startFirst": "Start your first run",
-    "settings": "Settings"
+    "settings": "Settings",
+    "runInProgress": "Run in progress · {{store}}",
+    "left": "{{amount}} left",
+    "resume": "Resume",
+    "questStep1": "Set a budget for your trip",
+    "questStep2": "Add items as you shop",
+    "questStep3": "Keep what you don't spend as savings"
   },
   "runRow": {
     "budget": "Budget {{amount}}",
@@ -112,7 +119,7 @@
     "scanSoon": "Barcode scanning arrives in the next update.",
     "finish": "Finish run",
     "cancelRun": "Cancel run",
-    "cancelConfirmTitle": "Cancel this run?",
+    "cancelConfirmTitle": "Abandon this quest?",
     "cancelConfirmBody": "Cancelled runs don't count toward savings.",
     "keepShopping": "Keep shopping",
     "emptyCart": "Your cart is empty. Add your first item.",
@@ -129,7 +136,8 @@
     "couponHint": "A fixed amount taken off the subtotal before tax.",
     "quantityWeight": "{{weight}} {{unit}}",
     "quantityEach": "× {{qty}}",
-    "budgetLine": "of {{budget}}"
+    "budgetLine": "of {{budget}}",
+    "budgetLeft": "Budget left"
   },
   "level": {
     "ok": "On track",
@@ -197,7 +205,8 @@
     "lifetimeChange": "was {{amount}}",
     "underBudget": "Under budget. Nice quest!",
     "overBudget": "Over budget this time. Next run is a fresh start.",
-    "home": "Back to dashboard"
+    "home": "Back to dashboard",
+    "questComplete": "Quest complete"
   },
   "history": {
     "title": "Run history",
@@ -288,6 +297,7 @@
     "neverLock": "Levels follow your best-ever total, so they never lock again once reached.",
     "youAreHere": "{{name}} · you are here",
     "current": "Current",
-    "reached": "Reached"
+    "reached": "Reached",
+    "questPath": "Quest path"
   }
 }

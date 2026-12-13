@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { formatDate } from '@/shared/format';
 import { useMoney } from '@/shared/hooks/useMoney';
 import { useSettings } from '@/shared/state/settingsStore';
-import { AppText } from '@/shared/ui/primitives';
+import { Tile, storeColorKey } from '@/shared/ui/icons';
+import { AppText, Pill } from '@/shared/ui/primitives';
 import { spacing, TOUCH, useTheme } from '@/shared/ui/theme';
 
 export interface RunRowData {
@@ -32,11 +33,7 @@ export function RunRow({ run, onPress }: { run: RunRowData; onPress: () => void 
     : savings >= 0
       ? t('runRow.saved', { amount: money(savings) })
       : t('runRow.over', { amount: money(-savings) });
-  const resultColor = abandoned
-    ? colors.textMuted
-    : savings >= 0
-      ? colors.positive
-      : colors.negative;
+  const resultTone = abandoned ? 'grey' : savings >= 0 ? 'green' : 'red';
   return (
     <Pressable
       onPress={onPress}
@@ -50,6 +47,11 @@ export function RunRow({ run, onPress }: { run: RunRowData; onPress: () => void 
       })}
       style={({ pressed }) => [styles.row, { opacity: pressed ? 0.7 : 1 }]}
     >
+      <Tile
+        name={abandoned ? 'x' : 'pin'}
+        color={abandoned ? colors.accent.grey : colors.accent[storeColorKey(run.storeName)]}
+        size={40}
+      />
       <View style={{ flex: 1, gap: 2 }}>
         <AppText variant="label">{run.storeName}</AppText>
         <AppText variant="caption" muted>
@@ -61,10 +63,13 @@ export function RunRow({ run, onPress }: { run: RunRowData; onPress: () => void 
           </AppText>
         ) : null}
       </View>
-      <AppText variant="label" color={resultColor} style={{ textAlign: 'right', flexShrink: 1 }}>
-        {abandoned ? '' : savings >= 0 ? '▲ ' : '▼ '}
-        {resultText}
-      </AppText>
+      <View style={{ flexShrink: 1, alignItems: 'flex-end' }}>
+        <Pill
+          label={resultText}
+          tone={resultTone}
+          icon={abandoned ? undefined : savings >= 0 ? 'coins' : 'trend'}
+        />
+      </View>
     </Pressable>
   );
 }

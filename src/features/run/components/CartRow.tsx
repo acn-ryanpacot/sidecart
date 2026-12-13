@@ -4,20 +4,26 @@ import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeabl
 
 import { weightMilliToString } from '@/domain/lineItems';
 import { useMoney } from '@/shared/hooks/useMoney';
-import { AppText } from '@/shared/ui/primitives';
-import { spacing, TOUCH, useTheme } from '@/shared/ui/theme';
+import { CATEGORY_LOOK, Icon, Tile } from '@/shared/ui/icons';
+import { AppText, Pill } from '@/shared/ui/primitives';
+import { radius, spacing, TOUCH, useTheme } from '@/shared/ui/theme';
 
 import type { RunLine } from '../services/runService';
+
+const FALLBACK_LOOK = { icon: 'cart', color: 'grey' } as const;
 
 export function CartRow({
   item,
   displayName,
+  categorySlug,
   currency,
   onPress,
   onRemove,
 }: {
   item: RunLine;
   displayName: string;
+  /** Slug of the item's category, for its icon tile; null when uncategorised. */
+  categorySlug: string | null;
   currency: string;
   onPress: () => void;
   onRemove: () => void;
@@ -33,6 +39,7 @@ export function CartRow({
         })
       : t('run.quantityEach', { qty: item.quantity });
   const discount = item.lineTotalMinor < item.grossMinor;
+  const look = (categorySlug ? CATEGORY_LOOK[categorySlug] : undefined) ?? FALLBACK_LOOK;
 
   return (
     <ReanimatedSwipeable
@@ -41,7 +48,8 @@ export function CartRow({
       overshootRight={false}
       onSwipeableOpen={onRemove}
       renderRightActions={() => (
-        <View style={[styles.action, { backgroundColor: colors.negative }]}>
+        <View style={[styles.action, { backgroundColor: colors.danger }]}>
+          <Icon name="trash" size={22} color="#FFFFFF" />
           <AppText variant="label" color="#FFFFFF">
             {t('run.remove')}
           </AppText>
@@ -55,8 +63,9 @@ export function CartRow({
         accessibilityLabel={`${displayName}, ${qty}, ${money(item.lineTotalMinor)}`}
         accessibilityActions={[{ name: 'remove', label: t('run.remove') }]}
         onAccessibilityAction={(e) => e.nativeEvent.actionName === 'remove' && onRemove()}
-        style={[styles.row, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}
+        style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}
       >
+        <Tile name={look.icon} color={colors.accent[look.color]} size={42} />
         <View style={{ flex: 1, gap: 2 }}>
           <AppText variant="label">{displayName}</AppText>
           <AppText variant="caption" muted>
@@ -64,11 +73,13 @@ export function CartRow({
           </AppText>
         </View>
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
-          <AppText variant="label">{money(item.lineTotalMinor)}</AppText>
+          <AppText variant="heading">{money(item.lineTotalMinor)}</AppText>
           {discount ? (
-            <AppText variant="caption" color={colors.positive}>
-              🏷 {t('run.discountTag', { amount: money(item.grossMinor - item.lineTotalMinor) })}
-            </AppText>
+            <Pill
+              tone="green"
+              icon="tag"
+              label={t('run.discountTag', { amount: money(item.grossMinor - item.lineTotalMinor) })}
+            />
           ) : null}
         </View>
       </Pressable>
@@ -81,10 +92,19 @@ const styles = StyleSheet.create({
     minHeight: TOUCH + 16,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     gap: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderRadius: radius.lg,
   },
-  action: { justifyContent: 'center', paddingHorizontal: spacing.xl },
+  action: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: spacing.xl,
+    borderRadius: radius.lg,
+    marginLeft: spacing.sm,
+  },
 });

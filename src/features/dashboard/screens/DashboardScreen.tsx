@@ -8,9 +8,10 @@ import { LevelCard } from '@/features/levels/components/LevelCard';
 import { useMoney } from '@/shared/hooks/useMoney';
 import { errorCode } from '@/shared/lib/errors';
 import { useSettings } from '@/shared/state/settingsStore';
-import { AppText, Button, Card, Divider } from '@/shared/ui/primitives';
+import { Coin, Icon, Tile } from '@/shared/ui/icons';
+import { AppText, Button, Card, Divider, Hero, Pill, ProgressBar } from '@/shared/ui/primitives';
 import { Screen } from '@/shared/ui/Screen';
-import { spacing, TOUCH, useTheme } from '@/shared/ui/theme';
+import { radius, spacing, TOUCH, useTheme } from '@/shared/ui/theme';
 
 import { useDashboard } from '../hooks/useDashboard';
 
@@ -40,9 +41,7 @@ export default function DashboardScreen() {
               justifyContent: 'center',
             }}
           >
-            <AppText variant="heading" color={colors.primary}>
-              ⚙
-            </AppText>
+            <Icon name="gear" size={26} color={colors.onHero} />
           </Pressable>
         ),
       }}
@@ -76,6 +75,7 @@ export default function DashboardScreen() {
         activeRun ? (
           <Button
             testID="resume-run"
+            icon="cart"
             label={t('dashboard.resumeRunA11y', { store: activeRun.storeName })}
             onPress={() =>
               router.push({ pathname: '/run/[runId]', params: { runId: activeRun.id } })
@@ -84,6 +84,8 @@ export default function DashboardScreen() {
         ) : (
           <Button
             testID="start-run"
+            variant="go"
+            icon="flag"
             label={firstLaunch ? t('dashboard.startFirst') : t('dashboard.startRun')}
             onPress={() => router.push('/run/new')}
           />
@@ -91,46 +93,81 @@ export default function DashboardScreen() {
       }
     >
       {header}
+      <Hero>
+        <View
+          accessible
+          accessibilityLabel={`${t('dashboard.totalSaved')} ${money(lifetimeMinor)}`}
+          style={{ gap: spacing.xs }}
+        >
+          <AppText variant="label" color={colors.heroMuted}>
+            {t('dashboard.totalSaved')}
+          </AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <Coin size={38} />
+            <AppText
+              testID="total-saved"
+              variant="display"
+              color={negative ? colors.tint.red.bg : colors.onHero}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+              style={{ flexShrink: 1 }}
+            >
+              {money(lifetimeMinor)}
+            </AppText>
+          </View>
+          <AppText variant="caption" color={colors.heroMuted}>
+            {t('app.tagline')}
+          </AppText>
+        </View>
+      </Hero>
+
       {activeRun ? (
         <Pressable
           testID="active-run-banner"
           onPress={() => router.push({ pathname: '/run/[runId]', params: { runId: activeRun.id } })}
           accessibilityRole="button"
           accessibilityLabel={t('dashboard.resumeRunA11y', { store: activeRun.storeName })}
-          style={{
-            backgroundColor: colors.primary,
-            borderRadius: 12,
+          style={({ pressed }) => ({
+            backgroundColor: colors.surface,
+            borderColor: colors.button,
+            borderWidth: 2,
+            borderBottomWidth: pressed ? 2 : 5,
+            marginTop: pressed ? 3 : 0,
+            borderRadius: radius.lg,
             padding: spacing.lg,
+            gap: spacing.sm,
             minHeight: TOUCH,
-          }}
+          })}
         >
-          <AppText variant="label" color={colors.onPrimary}>
-            ▶{'  '}
-            {t('dashboard.resumeRun', {
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+            <Tile name="heart" color={colors.accent.green} size={40} />
+            <View style={{ flex: 1 }}>
+              <AppText variant="label" numberOfLines={1}>
+                {t('dashboard.runInProgress', { store: activeRun.storeName })}
+              </AppText>
+              <AppText variant="caption" muted>
+                {t('dashboard.left', {
+                  amount: money(activeRun.budgetMinor - activeRun.estimatedTotalMinor),
+                })}
+              </AppText>
+            </View>
+            <Pill label={t('dashboard.resume')} tone="blue" icon="chev" />
+          </View>
+          <ProgressBar
+            valueBps={
+              activeRun.budgetMinor > 0
+                ? Math.round((activeRun.estimatedTotalMinor / activeRun.budgetMinor) * 10_000)
+                : 0
+            }
+            color={colors.accent.green}
+            height={12}
+            accessibilityLabel={t('dashboard.resumeRun', {
               store: activeRun.storeName,
               remaining: money(activeRun.budgetMinor - activeRun.estimatedTotalMinor),
             })}
-          </AppText>
+          />
         </Pressable>
       ) : null}
-
-      <View accessible accessibilityLabel={`${t('dashboard.totalSaved')} ${money(lifetimeMinor)}`}>
-        <AppText variant="label" muted>
-          {t('dashboard.totalSaved')}
-        </AppText>
-        <AppText
-          testID="total-saved"
-          variant="display"
-          color={negative ? colors.negative : colors.text}
-          adjustsFontSizeToFit
-          numberOfLines={1}
-        >
-          {money(lifetimeMinor)}
-        </AppText>
-        <AppText variant="caption" muted>
-          {t('app.tagline')}
-        </AppText>
-      </View>
 
       {/* The level shows from the first finished run; compact while a run is in progress. */}
       {completedCount > 0 ? (
@@ -145,6 +182,20 @@ export default function DashboardScreen() {
         <Card>
           <AppText variant="heading">{t('dashboard.welcomeTitle')}</AppText>
           <AppText muted>{t('dashboard.welcomeBody')}</AppText>
+          {(
+            [
+              ['target', colors.accent.blue, 'dashboard.questStep1'],
+              ['cart', colors.accent.orange, 'dashboard.questStep2'],
+              ['coins', colors.accent.gold, 'dashboard.questStep3'],
+            ] as const
+          ).map(([icon, color, key]) => (
+            <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+              <Tile name={icon} color={color} size={36} />
+              <AppText variant="label" style={{ flex: 1 }}>
+                {t(key)}
+              </AppText>
+            </View>
+          ))}
         </Card>
       ) : (
         <Card>

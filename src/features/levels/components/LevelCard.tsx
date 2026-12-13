@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import { useMoney } from '@/shared/hooks/useMoney';
 import { useSettings } from '@/shared/state/settingsStore';
+import { Icon, LevelShield } from '@/shared/ui/icons';
 import { AppText, ProgressBar } from '@/shared/ui/primitives';
 import { radius, spacing, TOUCH, useTheme } from '@/shared/ui/theme';
 
@@ -38,7 +39,8 @@ export function LevelCard({ peakMinor, compact, onPress }: LevelCardProps) {
   const containerStyle = {
     backgroundColor: colors.surface,
     borderColor: colors.border,
-    borderWidth: 1,
+    borderWidth: 2,
+    borderBottomWidth: 5,
     borderRadius: compact ? radius.md : radius.lg,
     minHeight: TOUCH,
   };
@@ -65,12 +67,11 @@ export function LevelCard({ peakMinor, compact, onPress }: LevelCardProps) {
           },
         ]}
       >
+        <LevelShield level={s.level} size={30} tone={nextName ? 'gold' : 'green'} />
         <AppText variant="label" style={{ flex: 1 }} numberOfLines={2}>
           {line}
         </AppText>
-        <AppText variant="heading" muted>
-          ›
-        </AppText>
+        <Icon name="chev" size={20} color={colors.textMuted} />
       </Pressable>
     );
   }
@@ -84,23 +85,23 @@ export function LevelCard({ peakMinor, compact, onPress }: LevelCardProps) {
       accessibilityHint={t('levels.a11yOpen')}
       style={[containerStyle, { padding: spacing.lg, gap: spacing.sm }]}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-        <AppText variant="heading" style={{ flex: 1 }}>
-          {title}
-        </AppText>
-        {nextName ? (
-          <AppText variant="caption" muted>
-            {t('levels.next', { name: nextName })}
-          </AppText>
-        ) : null}
-        <AppText variant="heading" muted>
-          ›
-        </AppText>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <LevelShield level={s.level} size={48} tone={nextName ? 'gold' : 'green'} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText variant="heading">{title}</AppText>
+          {nextName ? (
+            <AppText variant="caption" muted>
+              {t('levels.next', { name: nextName })}
+            </AppText>
+          ) : null}
+        </View>
+        <Icon name="chev" size={22} color={colors.textMuted} />
       </View>
       {nextName ? (
         <ProgressBar
           valueBps={s.progressBps}
-          color={colors.primary}
+          color={colors.gold}
+          height={16}
           accessibilityLabel={t('levels.progressA11y', { name: nextName })}
         />
       ) : null}

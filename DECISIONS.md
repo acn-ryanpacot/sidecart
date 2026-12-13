@@ -105,6 +105,15 @@ approved by the product owner on 2026-12-12 before Phase 1 started.
 - **Level math:** `domain/levels.ts` `levelProgress(peak, thresholds)`; thresholds come from
   `levels.config.ts` (PHP table, or reference amounts × level scale).
 
+## Game look (2026-12-13)
+
+- The app follows the game-style mockups: Fredoka for headings and Nunito for text (bundled with `expo-font` and `@expo-google-fonts`, so no network font loading), icons drawn with `react-native-svg`, and a blue header band.
+- On the run screen the remaining budget is a health bar that empties as you spend. Status is always shown with an icon and words as well as colour.
+- Category emoji in the database are kept but the screens draw icons from `CATEGORY_LOOK` instead, so the look is the same on every phone.
+- Store tiles get a colour from a hash of the store name, so a store keeps its colour without a schema change.
+- The coin shows a peso sign. If other currencies get real use, it should take the currency symbol.
+- Copy changes: onboarding ends with "Start my first quest"; the cancel dialog asks "Abandon this quest?".
+
 ## Not in Phase 1
 
 Streaks, chart, badges, goals, side quests, lists (Phase 3); scanning, Open Food

@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { CURRENCY_THRESHOLDS } from '@/features/levels/levels.config';
 import { StoreForm, useStoreForm } from '@/features/settings/components/StoreForm';
@@ -9,8 +9,10 @@ import { useSettingsActions } from '@/features/settings/hooks/useSettingsActions
 import { errorCode } from '@/shared/lib/errors';
 import { logger } from '@/shared/lib/logger';
 import { useSettings } from '@/shared/state/settingsStore';
-import { AppText, Button, Field } from '@/shared/ui/primitives';
+import { Coin, LevelShield, Star } from '@/shared/ui/icons';
+import { AppText, Button, Field, Hero, Pill } from '@/shared/ui/primitives';
 import { Screen } from '@/shared/ui/Screen';
+import { spacing, useTheme } from '@/shared/ui/theme';
 
 function isValidCurrency(code: string): boolean {
   if (!/^[A-Z]{3}$/.test(code)) return false;
@@ -25,6 +27,7 @@ function isValidCurrency(code: string): boolean {
 /** First launch: currency → first store and tax → level pacing (B4) when needed. */
 export default function OnboardingScreen() {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const router = useRouter();
   const settings = useSettings();
   const actions = useSettingsActions();
@@ -36,6 +39,19 @@ export default function OnboardingScreen() {
   const isPhp = currency === 'PHP';
   const storeForm = useStoreForm({ name: '', taxRateBps: isPhp ? 1200 : 0, taxIncluded: isPhp });
   const needsScale = !(currency in CURRENCY_THRESHOLDS) && currency !== 'USD';
+  const totalSteps = needsScale ? 3 : 2;
+
+  /** Blue band at the top of each step: step counter, title and optional subtitle. */
+  const band = (n: number, title: string, sub?: string, art?: ReactNode) => (
+    <Hero style={{ paddingTop: spacing.xl, gap: spacing.md }}>
+      <Pill label={t('onboarding.stepOf', { n, total: totalSteps })} tone="gold" icon="flag" />
+      {art}
+      <AppText variant="title" color={colors.onHero} accessibilityRole="header">
+        {title}
+      </AppText>
+      {sub ? <AppText color={colors.heroMuted}>{sub}</AppText> : null}
+    </Hero>
+  );
 
   const finish = async () => {
     const store = storeForm.submit();
@@ -82,12 +98,16 @@ export default function OnboardingScreen() {
           />
         }
       >
-        <AppText variant="title" accessibilityRole="header">
-          {t('onboarding.welcomeTitle')}
-        </AppText>
-        <AppText variant="heading" muted>
-          {t('app.tagline')}
-        </AppText>
+        {band(
+          1,
+          t('onboarding.welcomeTitle'),
+          t('app.tagline'),
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm }}>
+            <LevelShield level={1} size={56} tone="gold" />
+            <Coin size={34} />
+            <Star size={26} />
+          </View>,
+        )}
         <AppText>{t('onboarding.welcomeBody')}</AppText>
         <Field
           testID="onboarding-currency-input"
@@ -111,6 +131,8 @@ export default function OnboardingScreen() {
           <>
             <Button
               testID="onboarding-finish"
+              variant={needsScale ? 'primary' : 'go'}
+              icon={needsScale ? undefined : 'flag'}
               label={needsScale ? t('common.next') : t('onboarding.start')}
               loading={busy}
               onPress={() => {
@@ -123,10 +145,7 @@ export default function OnboardingScreen() {
           </>
         }
       >
-        <AppText variant="title" accessibilityRole="header">
-          {t('onboarding.storeTitle')}
-        </AppText>
-        <AppText muted>{t('onboarding.storeBody')}</AppText>
+        {band(2, t('onboarding.storeTitle'), t('onboarding.storeBody'))}
         <StoreForm form={storeForm} />
       </Screen>
     );
@@ -136,14 +155,18 @@ export default function OnboardingScreen() {
     <Screen
       footer={
         <>
-          <Button label={t('onboarding.start')} loading={busy} onPress={() => void finish()} />
+          <Button
+            variant="go"
+            icon="flag"
+            label={t('onboarding.start')}
+            loading={busy}
+            onPress={() => void finish()}
+          />
           <Button variant="ghost" label={t('common.back')} onPress={() => setStep('store')} />
         </>
       }
     >
-      <AppText variant="title" accessibilityRole="header">
-        {t('onboarding.scaleTitle')}
-      </AppText>
+      {band(3, t('onboarding.scaleTitle'))}
       <AppText>{t('onboarding.scaleBody', { currency })}</AppText>
       <Field
         label={t('onboarding.scaleLabel', { currency })}

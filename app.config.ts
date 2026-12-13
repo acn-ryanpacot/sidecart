@@ -30,7 +30,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   web: {
     favicon: './assets/favicon.png',
   },
-  plugins: ['expo-router', 'expo-sqlite', 'expo-localization'],
+  plugins: ['expo-router', 'expo-sqlite', 'expo-localization', 'expo-font'],
   experiments: {
     typedRoutes: true,
   },

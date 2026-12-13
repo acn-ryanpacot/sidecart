@@ -66,6 +66,8 @@ function Editor({
         <>
           <Button
             testID="store-save"
+            variant="go"
+            icon="check"
             label={t('common.save')}
             loading={busy}
             onPress={() => void save()}
@@ -75,6 +77,7 @@ function Editor({
               {!isDefault ? (
                 <Button
                   variant="secondary"
+                  icon="crown"
                   label={t('store.makeDefault')}
                   style={{ flex: 1 }}
                   onPress={() => void actions.setDefaultStore(storeId).then(() => router.back())}
@@ -82,6 +85,7 @@ function Editor({
               ) : null}
               <Button
                 variant="ghost"
+                icon="trash"
                 label={t('common.delete')}
                 style={{ flex: 1 }}
                 onPress={remove}

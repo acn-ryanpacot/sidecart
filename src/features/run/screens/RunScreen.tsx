@@ -1,21 +1,32 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, FlatList, Modal, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Modal, Pressable, View } from 'react-native';
 
 import { currencyDigits, minorToInputString, parseMoneyInput } from '@/domain/money';
 import { canFinishRun } from '@/domain/savings';
 import { formatBps } from '@/shared/format';
 import { errorCode } from '@/shared/lib/errors';
 import { logger } from '@/shared/lib/logger';
+import type { BudgetLevel } from '@/domain/budget';
+import { Tile } from '@/shared/ui/icons';
 import { AppText, Banner, Button, Card, Field, Row, Snackbar } from '@/shared/ui/primitives';
 import { Screen } from '@/shared/ui/Screen';
-import { spacing, useTheme } from '@/shared/ui/theme';
+import { spacing, type Tone, TOUCH, useTheme } from '@/shared/ui/theme';
 
 import { BudgetHeader } from '../components/BudgetHeader';
 import { CartRow } from '../components/CartRow';
+import { useCategories } from '../hooks/useCategories';
 import { useRun } from '../hooks/useRun';
 import { useRunActions } from '../hooks/useRunActions';
+
+const ALERT_TONE: Record<BudgetLevel, Tone> = {
+  ok: 'green',
+  caution: 'gold',
+  warning: 'orange',
+  limit: 'red',
+  over: 'red',
+};
 
 export default function RunScreen() {
   const { runId } = useLocalSearchParams<{ runId: string }>();
@@ -23,6 +34,7 @@ export default function RunScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const actions = useRunActions();
+  const categories = useCategories();
   const { data: view, error, alert, undoItem, removeItem, undoRemove, setCoupon } = useRun(runId);
   const [couponOpen, setCouponOpen] = useState(false);
   const [couponText, setCouponText] = useState('');
@@ -106,14 +118,15 @@ export default function RunScreen() {
               testID="scan"
               variant="secondary"
               label={t('run.scan')}
-              icon="▦"
+              icon="scan"
               style={{ flex: 1 }}
               onPress={() => Alert.alert(t('run.scan'), t('run.scanSoon'))}
             />
             <Button
               testID="add-item"
+              variant="go"
               label={t('run.addManually')}
-              icon="+"
+              icon="plus"
               style={{ flex: 2 }}
               onPress={() => router.push({ pathname: '/run/[runId]/item', params: { runId } })}
             />
@@ -121,7 +134,8 @@ export default function RunScreen() {
           <Row>
             <Button
               testID="finish-run"
-              variant="secondary"
+              variant="gold"
+              icon="flag"
               label={t('run.finish')}
               style={{ flex: 1 }}
               onPress={finish}
@@ -143,12 +157,17 @@ export default function RunScreen() {
         options={{
           title: run.storeName,
           headerRight: () => (
-            <Button
-              variant="ghost"
-              label={t('run.cancelRun')}
-              onPress={cancelRun}
+            <Pressable
               testID="cancel-run"
-            />
+              onPress={cancelRun}
+              accessibilityRole="button"
+              accessibilityLabel={t('run.cancelRun')}
+              style={{ minHeight: TOUCH, justifyContent: 'center', paddingHorizontal: spacing.sm }}
+            >
+              <AppText variant="label" color={colors.heroMuted}>
+                {t('run.cancelRun')}
+              </AppText>
+            </Pressable>
           ),
         }}
       />
@@ -166,7 +185,8 @@ export default function RunScreen() {
       {alert ? (
         <Banner
           key={alert.id}
-          tone={colors.level[view.level]}
+          tone={ALERT_TONE[view.level]}
+          icon={alert.over ? 'heartBroken' : 'bolt'}
           message={
             alert.over
               ? t('run.alertOver')
@@ -177,16 +197,21 @@ export default function RunScreen() {
       <FlatList
         testID="cart-list"
         style={{ marginHorizontal: -spacing.lg }}
+        contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: spacing.sm }}
         data={items}
         keyExtractor={(i) => i.id}
         ListEmptyComponent={
-          <Card style={{ margin: spacing.lg }}>
-            <AppText muted>{t('run.emptyCart')}</AppText>
+          <Card style={{ alignItems: 'center', gap: spacing.md }}>
+            <Tile name="cart" color={colors.accent.grey} size={52} />
+            <AppText muted center>
+              {t('run.emptyCart')}
+            </AppText>
           </Card>
         }
         ListFooterComponent={
           <Button
             variant="ghost"
+            icon="ticket"
             label={`${t('run.setCoupon')}${run.couponMinor > 0 ? ` (${minorToInputString(run.couponMinor, currency)})` : ''}`}
             onPress={() => {
               setCouponText(
@@ -203,6 +228,10 @@ export default function RunScreen() {
             <CartRow
               item={item}
               displayName={name}
+              categorySlug={
+                (item.categoryId && categories.data?.find((c) => c.id === item.categoryId)?.slug) ||
+                null
+              }
               currency={currency}
               onPress={() =>
                 router.push({

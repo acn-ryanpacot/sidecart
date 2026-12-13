@@ -13,17 +13,18 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { radius, spacing, TOUCH, useTheme } from './theme';
+import { Icon, type IconName } from './icons';
+import { fonts, radius, spacing, TOUCH, type Tone, useTheme } from './theme';
 
 type Variant = 'display' | 'title' | 'heading' | 'body' | 'label' | 'caption';
 
-const sizes: Record<Variant, { fontSize: number; fontWeight: '400' | '600' | '700' | '800' }> = {
-  display: { fontSize: 40, fontWeight: '800' },
-  title: { fontSize: 26, fontWeight: '700' },
-  heading: { fontSize: 19, fontWeight: '700' },
-  body: { fontSize: 16, fontWeight: '400' },
-  label: { fontSize: 15, fontWeight: '600' },
-  caption: { fontSize: 13, fontWeight: '400' },
+const sizes: Record<Variant, { fontSize: number; fontFamily: string; lineHeight?: number }> = {
+  display: { fontSize: 42, fontFamily: fonts.display, lineHeight: 48 },
+  title: { fontSize: 28, fontFamily: fonts.display, lineHeight: 33 },
+  heading: { fontSize: 20, fontFamily: fonts.display, lineHeight: 25 },
+  body: { fontSize: 16, fontFamily: fonts.body },
+  label: { fontSize: 15, fontFamily: fonts.bold },
+  caption: { fontSize: 13, fontFamily: fonts.body },
 };
 
 export interface AppTextProps extends TextProps {
@@ -48,19 +49,22 @@ export function AppText({ variant = 'body', muted, color, center, style, ...rest
   );
 }
 
+export type ButtonVariant = 'primary' | 'go' | 'gold' | 'secondary' | 'danger' | 'ghost';
+
 export interface ButtonProps {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+  variant?: ButtonVariant;
   disabled?: boolean;
   loading?: boolean;
   accessibilityLabel?: string;
   accessibilityHint?: string;
   testID?: string;
   style?: StyleProp<ViewStyle>;
-  icon?: string;
+  icon?: IconName;
 }
 
+/** Chunky game button: a darker bottom edge makes it look pressable; pressing sinks it. */
 export function Button({
   label,
   onPress,
@@ -74,17 +78,26 @@ export function Button({
   icon,
 }: ButtonProps) {
   const { colors } = useTheme();
-  const bg =
-    variant === 'primary'
-      ? colors.primary
-      : variant === 'danger'
-        ? colors.negative
-        : variant === 'secondary'
-          ? colors.surfaceAlt
-          : 'transparent';
-  const fg =
-    variant === 'primary' ? colors.onPrimary : variant === 'danger' ? '#FFFFFF' : colors.primary;
+  const look = {
+    primary: {
+      bg: colors.button,
+      edge: colors.buttonEdge,
+      fg: colors.onPrimary,
+      border: undefined,
+    },
+    go: { bg: colors.go, edge: colors.goEdge, fg: '#FFFFFF', border: undefined },
+    gold: { bg: colors.gold, edge: colors.goldEdge, fg: colors.onGold, border: undefined },
+    danger: { bg: colors.danger, edge: colors.dangerEdge, fg: '#FFFFFF', border: undefined },
+    secondary: {
+      bg: colors.surface,
+      edge: colors.borderStrong,
+      fg: colors.primary,
+      border: colors.borderStrong,
+    },
+    ghost: { bg: 'transparent', edge: 'transparent', fg: colors.primary, border: undefined },
+  }[variant];
   const inactive = disabled || loading;
+  const ghost = variant === 'ghost';
   return (
     <Pressable
       testID={testID}
@@ -96,18 +109,34 @@ export function Button({
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: bg, opacity: inactive ? 0.5 : pressed ? 0.85 : 1 },
-        variant === 'ghost' && { paddingHorizontal: spacing.sm },
+        {
+          backgroundColor: look.bg,
+          borderBottomColor: look.edge,
+          borderBottomWidth: ghost ? 0 : pressed ? 1 : 4,
+          marginTop: ghost ? 0 : pressed ? 3 : 0,
+          opacity: inactive ? 0.5 : 1,
+        },
+        look.border && {
+          borderColor: look.border,
+          borderWidth: 2,
+          borderBottomWidth: pressed ? 2 : 4,
+        },
+        ghost && { minHeight: TOUCH, paddingHorizontal: spacing.sm },
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={fg} />
+        <ActivityIndicator color={look.fg} />
       ) : (
-        <Text style={[styles.buttonText, { color: fg }]}>
-          {icon ? `${icon}  ` : ''}
-          {label}
-        </Text>
+        <View style={styles.buttonInner}>
+          {icon ? <Icon name={icon} size={20} color={look.fg} /> : null}
+          <Text
+            style={[ghost ? styles.ghostText : styles.buttonText, { color: look.fg }]}
+            numberOfLines={1}
+          >
+            {label}
+          </Text>
+        </View>
       )}
     </Pressable>
   );
@@ -124,14 +153,60 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   );
 }
 
+/**
+ * Full-bleed blue band at the top of a screen, joined to the blue header.
+ * Use as the first child of `Screen`.
+ */
+export function Hero({
+  children,
+  style,
+  testID,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      testID={testID}
+      style={[
+        {
+          backgroundColor: colors.hero,
+          marginHorizontal: -spacing.lg,
+          marginTop: -spacing.lg,
+          paddingHorizontal: spacing.lg,
+          paddingTop: spacing.sm,
+          paddingBottom: spacing.xl,
+          borderBottomLeftRadius: radius.lg + 6,
+          borderBottomRightRadius: radius.lg + 6,
+          gap: spacing.sm,
+        },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
 export interface ProgressBarProps {
   /** 0–10000+ bps; clamped to 100% visually. */
   valueBps: number;
   color: string;
   accessibilityLabel: string;
+  height?: number;
+  trackColor?: string;
 }
 
-export function ProgressBar({ valueBps, color, accessibilityLabel }: ProgressBarProps) {
+/** Thick rounded bar with a glossy highlight, like a health or XP bar. */
+export function ProgressBar({
+  valueBps,
+  color,
+  accessibilityLabel,
+  height = 14,
+  trackColor,
+}: ProgressBarProps) {
   const { colors } = useTheme();
   const pct = Math.max(0, Math.min(valueBps, 10_000)) / 100;
   return (
@@ -139,9 +214,62 @@ export function ProgressBar({ valueBps, color, accessibilityLabel }: ProgressBar
       accessibilityRole="progressbar"
       accessibilityLabel={accessibilityLabel}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}
-      style={[styles.track, { backgroundColor: colors.surfaceAlt }]}
+      style={{
+        height,
+        borderRadius: height / 2,
+        overflow: 'hidden',
+        backgroundColor: trackColor ?? colors.track,
+      }}
     >
-      <View style={[styles.fill, { width: `${pct}%`, backgroundColor: color }]} />
+      <View
+        style={{
+          width: `${pct}%`,
+          height: '100%',
+          borderRadius: height / 2,
+          backgroundColor: color,
+          overflow: 'hidden',
+        }}
+      >
+        <View
+          style={{
+            position: 'absolute',
+            left: height / 3,
+            right: height / 3,
+            top: height * 0.18,
+            height: height * 0.28,
+            borderRadius: height,
+            backgroundColor: 'rgba(255,255,255,0.4)',
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
+/** Small rounded label, e.g. "+₱386.40" or "54% used". */
+export function Pill({
+  label,
+  tone = 'grey',
+  icon,
+  testID,
+}: {
+  label: string;
+  tone?: Tone;
+  icon?: IconName | ReactNode;
+  testID?: string;
+}) {
+  const { colors } = useTheme();
+  const t = colors.tint[tone];
+  return (
+    <View testID={testID} style={[styles.pill, { backgroundColor: t.bg }]}>
+      {typeof icon === 'string' ? (
+        <Icon name={icon as IconName} size={12} color={t.ink} strokeWidth={3} />
+      ) : (
+        icon
+      )}
+      <Text style={[styles.pillText, { color: t.ink }]} numberOfLines={1}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -156,7 +284,9 @@ export function Field({ label, error, hint, style, ...rest }: FieldProps) {
   const { colors } = useTheme();
   return (
     <View style={styles.field}>
-      <AppText variant="label">{label}</AppText>
+      <AppText variant="caption" muted style={{ fontFamily: fonts.black }}>
+        {label}
+      </AppText>
       <TextInput
         accessibilityLabel={label}
         accessibilityHint={hint}
@@ -167,7 +297,7 @@ export function Field({ label, error, hint, style, ...rest }: FieldProps) {
           {
             color: colors.text,
             backgroundColor: colors.surface,
-            borderColor: error ? colors.negative : colors.border,
+            borderColor: error ? colors.negative : colors.borderStrong,
           },
           style,
         ]}
@@ -215,7 +345,8 @@ export function ToggleRow({
         value={value}
         onValueChange={onChange}
         accessibilityLabel={label}
-        trackColor={{ true: colors.primary, false: colors.border }}
+        trackColor={{ true: colors.go, false: colors.borderStrong }}
+        thumbColor="#FFFFFF"
       />
     </View>
   );
@@ -237,7 +368,10 @@ export function Segmented<T extends string>({
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={accessibilityLabel}
-      style={[styles.segmented, { backgroundColor: colors.surfaceAlt }]}
+      style={[
+        styles.segmented,
+        { backgroundColor: colors.surface, borderColor: colors.borderStrong },
+      ]}
     >
       {options.map((o) => {
         const selected = o.value === value;
@@ -248,9 +382,9 @@ export function Segmented<T extends string>({
             accessibilityRole="radio"
             accessibilityState={{ checked: selected }}
             accessibilityLabel={o.label}
-            style={[styles.segment, selected && { backgroundColor: colors.surface }]}
+            style={[styles.segment, selected && { backgroundColor: colors.button }]}
           >
-            <AppText variant="label" color={selected ? colors.primary : colors.textMuted}>
+            <AppText variant="label" color={selected ? colors.onPrimary : colors.text}>
               {o.label}
             </AppText>
           </Pressable>
@@ -265,13 +399,16 @@ export function Chip({
   onPress,
   selected,
   accessibilityLabel,
+  icon,
 }: {
   label: string;
   onPress: () => void;
   selected?: boolean;
   accessibilityLabel?: string;
+  icon?: IconName;
 }) {
   const { colors } = useTheme();
+  const fg = selected ? colors.onPrimary : colors.text;
   return (
     <Pressable
       onPress={onPress}
@@ -281,27 +418,39 @@ export function Chip({
       style={[
         styles.chip,
         {
-          borderColor: selected ? colors.primary : colors.border,
-          backgroundColor: selected ? colors.surfaceAlt : colors.surface,
+          borderColor: selected ? colors.button : colors.borderStrong,
+          backgroundColor: selected ? colors.button : colors.surface,
         },
       ]}
     >
-      <AppText variant="label" color={selected ? colors.primary : colors.text}>
+      {icon ? <Icon name={icon} size={16} color={fg} /> : null}
+      <AppText variant="label" color={fg}>
         {label}
       </AppText>
     </Pressable>
   );
 }
 
-export function Banner({ message, tone }: { message: string; tone: string }) {
+/** Tinted notice with an icon. */
+export function Banner({
+  message,
+  tone,
+  icon = 'bolt',
+}: {
+  message: string;
+  tone: Tone;
+  icon?: IconName;
+}) {
   const { colors } = useTheme();
+  const t = colors.tint[tone];
   return (
     <View
       accessibilityLiveRegion="assertive"
       accessibilityRole="alert"
-      style={[styles.banner, { backgroundColor: tone }]}
+      style={[styles.banner, { backgroundColor: t.bg }]}
     >
-      <AppText variant="label" color={colors.onLevel}>
+      <Icon name={icon} size={18} color={t.ink} />
+      <AppText variant="label" color={t.ink} style={{ flex: 1 }}>
         {message}
       </AppText>
     </View>
@@ -321,9 +470,9 @@ export function Snackbar({
   return (
     <View
       accessibilityLiveRegion="polite"
-      style={[styles.snackbar, { backgroundColor: dark ? colors.surfaceAlt : '#252A33' }]}
+      style={[styles.snackbar, { backgroundColor: dark ? colors.surfaceAlt : '#1C1A33' }]}
     >
-      <AppText style={{ flex: 1 }} color="#FFFFFF">
+      <AppText variant="label" style={{ flex: 1 }} color="#FFFFFF">
         {message}
       </AppText>
       <Pressable
@@ -332,7 +481,8 @@ export function Snackbar({
         accessibilityLabel={actionLabel}
         style={styles.snackAction}
       >
-        <AppText variant="label" color={dark ? colors.primary : '#9CC3FF'}>
+        <Icon name="undo" size={18} color={colors.gold} />
+        <AppText variant="label" color={colors.gold}>
           {actionLabel}
         </AppText>
       </Pressable>
@@ -346,71 +496,96 @@ export function Row({ children, style }: { children: ReactNode; style?: StylePro
 
 export function Divider() {
   const { colors } = useTheme();
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />;
+  return <View style={{ height: 2, backgroundColor: colors.border }} />;
 }
 
 const styles = StyleSheet.create({
   button: {
     minHeight: TOUCH + 4,
-    borderRadius: radius.md,
+    borderRadius: radius.md + 2,
     paddingHorizontal: spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonText: { fontSize: 17, fontWeight: '700' },
+  buttonInner: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  buttonText: { fontSize: 18, fontFamily: fonts.display },
+  ghostText: { fontSize: 15, fontFamily: fonts.bold },
   card: {
     borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 2,
+    borderBottomWidth: 5,
     padding: spacing.lg,
     gap: spacing.sm,
   },
-  track: { height: 12, borderRadius: 6, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 6 },
-  field: { gap: spacing.xs },
-  input: {
-    minHeight: TOUCH,
-    borderWidth: 1,
-    borderRadius: radius.sm,
-    paddingHorizontal: spacing.md,
-    fontSize: 17,
-  },
-  toggleRow: {
-    minHeight: TOUCH,
+  pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+    alignSelf: 'flex-start',
   },
-  segmented: { flexDirection: 'row', borderRadius: radius.sm, padding: 3 },
+  pillText: { fontSize: 12, fontFamily: fonts.black },
+  field: { gap: spacing.xs },
+  input: {
+    minHeight: TOUCH + 2,
+    borderWidth: 2,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md + 2,
+    fontSize: 16,
+    fontFamily: fonts.bold,
+  },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: TOUCH },
+  segmented: {
+    flexDirection: 'row',
+    borderRadius: radius.md,
+    borderWidth: 2,
+    padding: 3,
+    gap: 3,
+  },
   segment: {
     flex: 1,
     minHeight: TOUCH - 6,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.sm - 2,
+    borderRadius: radius.sm,
   },
   chip: {
     minHeight: TOUCH,
-    paddingHorizontal: spacing.lg,
-    borderRadius: 24,
-    borderWidth: 1,
-    justifyContent: 'center',
+    paddingHorizontal: spacing.md + 2,
+    borderRadius: radius.pill,
+    borderWidth: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
-  banner: { padding: spacing.md, borderRadius: radius.sm },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderRadius: radius.md,
+    padding: spacing.md,
+  },
   snackbar: {
     position: 'absolute',
     left: spacing.lg,
     right: spacing.lg,
-    bottom: 120,
-    borderRadius: radius.sm,
-    paddingLeft: spacing.lg,
+    bottom: 140,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing.md,
   },
   snackAction: {
     minHeight: TOUCH,
     minWidth: TOUCH,
+    flexDirection: 'row',
+    gap: 6,
+    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  row: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
 });

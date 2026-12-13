@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { Icon } from './icons';
 import { AppText } from './primitives';
 import { radius, spacing, TOUCH, useTheme } from './theme';
 
@@ -52,10 +53,19 @@ export function Keypad({
           disabled={k === '.' && decimals === 0}
           style={({ pressed }) => [
             styles.key,
-            { backgroundColor: pressed ? colors.border : colors.surfaceAlt },
+            {
+              backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
+              borderColor: colors.borderStrong,
+              borderBottomWidth: pressed ? 2 : 4,
+              marginTop: pressed ? 2 : 0,
+            },
           ]}
         >
-          <AppText variant="title">{k}</AppText>
+          {k === '⌫' ? (
+            <Icon name="back" size={26} color={colors.text} />
+          ) : (
+            <AppText variant="title">{k}</AppText>
+          )}
         </Pressable>
       ))}
     </View>
@@ -67,8 +77,9 @@ const styles = StyleSheet.create({
   key: {
     flexBasis: '31%',
     flexGrow: 1,
-    minHeight: TOUCH + 12,
-    borderRadius: radius.md,
+    minHeight: TOUCH + 8,
+    borderRadius: radius.lg - 2,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },

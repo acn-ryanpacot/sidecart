@@ -4,9 +4,10 @@ import { ActivityIndicator, View } from 'react-native';
 import { useMoney } from '@/shared/hooks/useMoney';
 import { errorCode } from '@/shared/lib/errors';
 import { useSettings } from '@/shared/state/settingsStore';
-import { AppText, Button, Card } from '@/shared/ui/primitives';
+import { Coin, LevelShield, type ShieldTone } from '@/shared/ui/icons';
+import { AppText, Button, Card, Hero, Pill } from '@/shared/ui/primitives';
 import { Screen } from '@/shared/ui/Screen';
-import { spacing, useTheme } from '@/shared/ui/theme';
+import { radius, spacing, useTheme } from '@/shared/ui/theme';
 
 import { useLevelStats } from '../hooks/useLevelStats';
 import { LEVELS } from '../levels.config';
@@ -38,73 +39,98 @@ export default function LevelsScreen() {
 
   return (
     <Screen testID="levels">
-      <Card>
-        <AppText variant="label" muted>
+      <Hero>
+        <AppText variant="label" color={colors.heroMuted}>
           {t('levels.bestTotal')}
         </AppText>
-        <AppText testID="best-total" variant="title">
-          {money(data.peakMinor)}
-        </AppText>
-        <AppText variant="caption" muted>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <Coin size={32} />
+          <AppText
+            testID="best-total"
+            variant="title"
+            color={colors.onHero}
+            adjustsFontSizeToFit
+            numberOfLines={1}
+            style={{ flexShrink: 1 }}
+          >
+            {money(data.peakMinor)}
+          </AppText>
+        </View>
+        <AppText variant="caption" color={colors.heroMuted}>
           {t('levels.neverLock')}
         </AppText>
-      </Card>
-      {LEVELS.map((def) => {
-        const reached = def.level <= s.level;
-        const current = def.level === s.level;
-        const name = t(`levels.names.${def.nameKey}`);
-        const status = current
-          ? t('levels.current')
-          : reached
-            ? t('levels.reached')
-            : money(s.thresholdsMinor[def.level - 1] ?? 0);
-        return (
-          <View
-            key={def.level}
-            testID={`level-row-${def.level}`}
-            accessible
-            accessibilityLabel={`${t('levels.card', { level: def.level, name })}. ${t(`levels.unlocks.${def.level}`)}. ${status}`}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: spacing.md,
-              padding: spacing.lg,
-              borderRadius: 16,
-              borderWidth: current ? 2 : 1,
-              borderColor: current ? colors.primary : colors.border,
-              backgroundColor: reached ? colors.surface : colors.surfaceAlt,
-            }}
-          >
-            <View
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: current
-                  ? colors.primary
-                  : reached
-                    ? colors.positive
-                    : colors.border,
-              }}
-            >
-              <AppText variant="label" color={reached ? colors.onPrimary : colors.text}>
-                {def.level}
-              </AppText>
+      </Hero>
+      <AppText variant="heading" accessibilityRole="header">
+        {t('levels.questPath')}
+      </AppText>
+      <View>
+        {LEVELS.map((def, i) => {
+          const reached = def.level <= s.level;
+          const current = def.level === s.level;
+          const last = i === LEVELS.length - 1;
+          const name = t(`levels.names.${def.nameKey}`);
+          const status = current
+            ? t('levels.current')
+            : reached
+              ? t('levels.reached')
+              : money(s.thresholdsMinor[def.level - 1] ?? 0);
+          const tone: ShieldTone = current ? 'gold' : reached ? 'green' : 'locked';
+          return (
+            <View key={def.level} style={{ flexDirection: 'row', gap: spacing.md }}>
+              {/* Path: shield with a line down to the next level, solid once reached. */}
+              <View style={{ width: 44, alignItems: 'center' }}>
+                <LevelShield level={def.level} size={44} tone={tone} />
+                {!last ? (
+                  <View
+                    style={{
+                      flex: 1,
+                      width: 0,
+                      minHeight: spacing.md,
+                      borderLeftWidth: 4,
+                      borderStyle: def.level < s.level ? 'solid' : 'dashed',
+                      borderColor: def.level < s.level ? colors.accent.green : colors.borderStrong,
+                    }}
+                  />
+                ) : null}
+              </View>
+              <View
+                testID={`level-row-${def.level}`}
+                accessible
+                accessibilityLabel={`${t('levels.card', { level: def.level, name })}. ${t(`levels.unlocks.${def.level}`)}. ${status}`}
+                style={{
+                  flex: 1,
+                  marginBottom: last ? 0 : spacing.md,
+                  padding: spacing.md,
+                  gap: spacing.xs,
+                  borderRadius: radius.lg,
+                  borderWidth: 2,
+                  borderBottomWidth: current ? 5 : 2,
+                  borderColor: current ? colors.goldEdge : colors.border,
+                  backgroundColor: current
+                    ? colors.tint.gold.bg
+                    : reached
+                      ? colors.surface
+                      : colors.surfaceAlt,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                  <AppText variant="label" style={{ flex: 1 }} muted={!reached}>
+                    {current ? t('levels.youAreHere', { name }) : name}
+                  </AppText>
+                  <Pill
+                    label={status}
+                    tone={current ? 'gold' : reached ? 'green' : 'grey'}
+                    icon={current ? 'crown' : reached ? 'check' : 'lock'}
+                  />
+                </View>
+                <AppText variant="caption" muted>
+                  {t(`levels.unlocks.${def.level}`)}
+                </AppText>
+              </View>
             </View>
-            <View style={{ flex: 1 }}>
-              <AppText variant="label">{current ? t('levels.youAreHere', { name }) : name}</AppText>
-              <AppText variant="caption" muted>
-                {t(`levels.unlocks.${def.level}`)}
-              </AppText>
-            </View>
-            <AppText variant="caption" muted>
-              {status}
-            </AppText>
-          </View>
-        );
-      })}
+          );
+        })}
+      </View>
     </Screen>
   );
 }

@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert } from 'react-native';
+import { ActivityIndicator, Alert, View } from 'react-native';
 
 import { currencyDigits, minorToInputString, parseMoneyInput } from '@/domain/money';
 import { useRunActions } from '@/features/run/hooks/useRunActions';
@@ -10,9 +10,10 @@ import { useMoney } from '@/shared/hooks/useMoney';
 import { errorCode } from '@/shared/lib/errors';
 import { haptics } from '@/shared/lib/haptics';
 import { logger } from '@/shared/lib/logger';
+import { Tile } from '@/shared/ui/icons';
 import { AppText, Button, Card, Field } from '@/shared/ui/primitives';
 import { Screen } from '@/shared/ui/Screen';
-import { useTheme } from '@/shared/ui/theme';
+import { spacing, useTheme } from '@/shared/ui/theme';
 
 export default function CheckoutScreen() {
   const { runId } = useLocalSearchParams<{ runId: string }>();
@@ -68,6 +69,8 @@ export default function CheckoutScreen() {
         <>
           <Button
             testID="checkout-confirm"
+            variant="go"
+            icon="check"
             label={t('checkout.confirm')}
             loading={busy}
             onPress={confirm}
@@ -82,15 +85,23 @@ export default function CheckoutScreen() {
         </>
       }
     >
-      <Card>
-        <AppText variant="label" muted>
-          {t('checkout.estimated')}
-        </AppText>
-        <AppText testID="checkout-estimated" variant="title">
-          {money(view.totals.estimatedTotal)}
-        </AppText>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <Tile name="cart" color={colors.accent.blue} size={48} />
+        <View style={{ flex: 1 }}>
+          <AppText variant="label" muted>
+            {t('checkout.estimated')}
+          </AppText>
+          <AppText testID="checkout-estimated" variant="title">
+            {money(view.totals.estimatedTotal)}
+          </AppText>
+        </View>
       </Card>
-      <AppText variant="heading">{t('checkout.question')}</AppText>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <Tile name="receipt" color={colors.accent.orange} size={40} />
+        <AppText variant="heading" style={{ flex: 1 }}>
+          {t('checkout.question')}
+        </AppText>
+      </View>
       <Field
         testID="checkout-receipt"
         label={t('checkout.receiptLabel')}

@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { bpsToPercentString } from '@/domain/money';
-import { AppText, Button, Card, Divider } from '@/shared/ui/primitives';
+import { Icon, storeColorKey, Tile } from '@/shared/ui/icons';
+import { AppText, Button, Card, Divider, Pill } from '@/shared/ui/primitives';
 import { Screen } from '@/shared/ui/Screen';
-import { TOUCH, useTheme } from '@/shared/ui/theme';
+import { spacing, TOUCH, useTheme } from '@/shared/ui/theme';
 
 import { useStores } from '../hooks/useSettingsActions';
 
@@ -18,7 +19,13 @@ export default function StoresScreen() {
 
   return (
     <Screen
-      footer={<Button label={t('store.addStore')} onPress={() => router.push('/settings/store')} />}
+      footer={
+        <Button
+          icon="plus"
+          label={t('store.addStore')}
+          onPress={() => router.push('/settings/store')}
+        />
+      }
     >
       <Card>
         {(data ?? []).map((s, i) => (
@@ -30,18 +37,29 @@ export default function StoresScreen() {
               }
               accessibilityRole="button"
               accessibilityLabel={`${s.name}, ${bpsToPercentString(s.taxRateBps)}%`}
-              style={{ minHeight: TOUCH + 8, justifyContent: 'center' }}
+              style={{
+                minHeight: TOUCH + 8,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: spacing.md,
+              }}
             >
-              <View>
-                <AppText variant="label">
-                  {s.name}
-                  {s.isDefault ? `  · ${t('store.default')}` : ''}
-                </AppText>
+              <Tile name="pin" color={colors.accent[storeColorKey(s.name)]} size={40} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                  <AppText variant="label" style={{ flexShrink: 1 }}>
+                    {s.name}
+                  </AppText>
+                  {s.isDefault ? (
+                    <Pill label={t('store.default')} tone="gold" icon="crown" />
+                  ) : null}
+                </View>
                 <AppText variant="caption" color={colors.textMuted}>
                   {bpsToPercentString(s.taxRateBps)}% ·{' '}
                   {s.taxIncluded ? t('store.taxIncluded') : t('item.taxable')}
                 </AppText>
               </View>
+              <Icon name="chev" size={20} color={colors.textMuted} />
             </Pressable>
           </Fragment>
         ))}

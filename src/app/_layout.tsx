@@ -1,5 +1,12 @@
 import '@/shared/i18n';
 
+import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
+import {
+  Nunito_600SemiBold,
+  Nunito_800ExtraBold,
+  Nunito_900Black,
+} from '@expo-google-fonts/nunito';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -12,16 +19,24 @@ import { initAppDatabase } from '@/shared/db/expoClient';
 import { seedCategories } from '@/shared/db/repositories/categoriesRepo';
 import { logger } from '@/shared/lib/logger';
 import { AppText, Button } from '@/shared/ui/primitives';
-import { spacing, useTheme } from '@/shared/ui/theme';
+import { fonts, spacing, useTheme } from '@/shared/ui/theme';
 
 export const unstable_settings = { anchor: 'index' };
 
 export default function RootLayout() {
   const { t } = useTranslation();
-  const { colors, dark } = useTheme();
+  const { colors } = useTheme();
   const [ready, setReady] = useState(false);
   const [initError, setInitError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
+  // One family per weight; names match `fonts` in theme.ts. A font error falls back to system fonts.
+  const [fontsLoaded, fontError] = useFonts({
+    Fredoka_600SemiBold,
+    Fredoka_700Bold,
+    Nunito_600SemiBold,
+    Nunito_800ExtraBold,
+    Nunito_900Black,
+  });
 
   useEffect(() => {
     let alive = true;
@@ -65,7 +80,7 @@ export default function RootLayout() {
     );
   }
 
-  if (!ready) {
+  if (!ready || (!fontsLoaded && !fontError)) {
     return (
       <View
         style={{
@@ -82,13 +97,14 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <StatusBar style={dark ? 'light' : 'dark'} />
+      <StatusBar style="light" />
       <Stack
         screenOptions={{
           headerTransparent: false,
-          headerStyle: { backgroundColor: colors.background },
-          headerTintColor: colors.primary,
-          headerTitleStyle: { color: colors.text },
+          headerShadowVisible: false,
+          headerStyle: { backgroundColor: colors.hero },
+          headerTintColor: colors.onHero,
+          headerTitleStyle: { color: colors.onHero, fontFamily: fonts.display, fontSize: 20 },
           contentStyle: { backgroundColor: colors.background },
         }}
       >

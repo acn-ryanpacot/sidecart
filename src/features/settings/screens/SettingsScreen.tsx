@@ -9,14 +9,16 @@ import { bpsToPercentString, parsePercentBps } from '@/domain/money';
 import { errorCode } from '@/shared/lib/errors';
 import { logger } from '@/shared/lib/logger';
 import { useSettings, type ThemePreference } from '@/shared/state/settingsStore';
+import { Tile } from '@/shared/ui/icons';
 import { AppText, Button, Card, Field, Row, Segmented, ToggleRow } from '@/shared/ui/primitives';
 import { Screen } from '@/shared/ui/Screen';
-import { spacing } from '@/shared/ui/theme';
+import { spacing, useTheme } from '@/shared/ui/theme';
 
 import { useSettingsActions } from '../hooks/useSettingsActions';
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const router = useRouter();
   const settings = useSettings();
   const actions = useSettingsActions();
@@ -69,6 +71,7 @@ export default function SettingsScreen() {
     <Screen testID="settings-screen">
       <Button
         variant="secondary"
+        icon="pin"
         label={t('settings.stores')}
         onPress={() => router.push('/settings/stores')}
       />
@@ -84,7 +87,10 @@ export default function SettingsScreen() {
           maxLength={3}
           error={currencyError}
         />
-        <AppText variant="label">{t('settings.theme')}</AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <Tile name="palette" color={colors.accent.pink} size={30} />
+          <AppText variant="label">{t('settings.theme')}</AppText>
+        </View>
         <Segmented<ThemePreference>
           accessibilityLabel={t('settings.theme')}
           value={settings.theme}
@@ -95,7 +101,10 @@ export default function SettingsScreen() {
             { value: 'dark', label: t('settings.themeDark') },
           ]}
         />
-        <AppText variant="label">{t('settings.weightUnit')}</AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <Tile name="scale" color={colors.accent.teal} size={30} />
+          <AppText variant="label">{t('settings.weightUnit')}</AppText>
+        </View>
         <Segmented<WeightUnit>
           accessibilityLabel={t('settings.weightUnit')}
           value={settings.weightUnit}
@@ -122,21 +131,27 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
-        <AppText variant="heading" accessibilityRole="header">
-          {t('settings.data')}
-        </AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <Tile name="cloud" color={colors.accent.blue} size={34} />
+          <AppText variant="heading" accessibilityRole="header">
+            {t('settings.data')}
+          </AppText>
+        </View>
         <Button
           variant="secondary"
+          icon="download"
           label={t('settings.exportCsv')}
           onPress={() => run(actions.exportCsv)}
         />
         <Button
           variant="secondary"
+          icon="cloud"
           label={t('settings.exportBackup')}
           onPress={() => run(actions.exportBackup)}
         />
         <Button
           variant="secondary"
+          icon="upload"
           label={t('settings.importBackup')}
           onPress={() =>
             Alert.alert(t('settings.importBackup'), t('settings.importConfirm'), [
@@ -152,7 +167,12 @@ export default function SettingsScreen() {
             ])
           }
         />
-        <Button variant="danger" label={t('settings.reset')} onPress={() => setResetOpen(true)} />
+        <Button
+          variant="danger"
+          icon="trash"
+          label={t('settings.reset')}
+          onPress={() => setResetOpen(true)}
+        />
       </Card>
 
       <Modal

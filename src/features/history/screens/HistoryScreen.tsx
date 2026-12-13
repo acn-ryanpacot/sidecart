@@ -47,6 +47,7 @@ export default function HistoryScreen() {
               {(stores.data ?? []).map((s) => (
                 <Chip
                   key={s.id}
+                  icon="pin"
                   label={s.name}
                   selected={storeId === s.id}
                   onPress={() => setStoreId(s.id)}
@@ -64,6 +65,7 @@ export default function HistoryScreen() {
               {(months.data ?? []).map((m) => (
                 <Chip
                   key={m}
+                  icon="calendar"
                   label={formatMonth(m, locale)}
                   selected={month === m}
                   onPress={() => setMonth(m)}

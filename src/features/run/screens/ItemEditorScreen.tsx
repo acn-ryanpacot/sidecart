@@ -24,6 +24,7 @@ import { errorCode } from '@/shared/lib/errors';
 import { haptics } from '@/shared/lib/haptics';
 import { logger } from '@/shared/lib/logger';
 import { useSettings } from '@/shared/state/settingsStore';
+import { CATEGORY_LOOK } from '@/shared/ui/icons';
 import { AppText, Button, Chip, Field, Row, Segmented, ToggleRow } from '@/shared/ui/primitives';
 import { Screen } from '@/shared/ui/Screen';
 import { spacing, TOUCH, useTheme } from '@/shared/ui/theme';
@@ -254,13 +255,16 @@ function ItemForm({
         editing ? (
           <Row>
             <Button
-              variant="secondary"
+              variant="danger"
+              icon="trash"
               label={t('item.remove')}
               style={{ flex: 1 }}
               onPress={() => void remove()}
             />
             <Button
               testID="item-save"
+              variant="go"
+              icon="check"
               label={t('item.save')}
               style={{ flex: 2 }}
               loading={busy}
@@ -279,6 +283,8 @@ function ItemForm({
             />
             <Button
               testID="item-add"
+              variant="go"
+              icon="cart"
               label={t('item.add')}
               style={{ flex: 1 }}
               loading={busy}
@@ -417,7 +423,8 @@ function ItemForm({
             {(categories.data ?? []).map((c) => (
               <Chip
                 key={c.id}
-                label={`${c.icon} ${c.slug ? t(`categories.${c.slug}`) : c.name}`}
+                icon={(c.slug ? CATEGORY_LOOK[c.slug]?.icon : undefined) ?? 'tag'}
+                label={c.slug ? t(`categories.${c.slug}`) : c.name}
                 accessibilityLabel={c.slug ? t(`categories.${c.slug}`) : c.name}
                 selected={form.categoryId === c.id}
                 onPress={() => set({ categoryId: c.id, isTaxable: c.defaultTaxable })}

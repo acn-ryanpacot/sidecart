@@ -12,7 +12,8 @@ import { haptics } from '@/shared/lib/haptics';
 import { logger } from '@/shared/lib/logger';
 import { useSettings } from '@/shared/state/settingsStore';
 import { Keypad } from '@/shared/ui/Keypad';
-import { AppText, Button, Card, Chip, Row } from '@/shared/ui/primitives';
+import { Coin } from '@/shared/ui/icons';
+import { AppText, Banner, Button, Chip, Row } from '@/shared/ui/primitives';
 import { Screen } from '@/shared/ui/Screen';
 import { spacing, useTheme } from '@/shared/ui/theme';
 
@@ -114,6 +115,8 @@ export default function StartRunScreen() {
       footer={
         <Button
           testID="start-run-confirm"
+          variant="go"
+          icon="flag"
           label={t('startRun.start')}
           onPress={() => void start()}
           loading={busy}
@@ -131,13 +134,15 @@ export default function StartRunScreen() {
             {stores.map((s) => (
               <Chip
                 key={s.id}
+                icon="pin"
                 label={s.name}
                 selected={s.id === storeId}
                 onPress={() => setStoreId(s.id)}
               />
             ))}
             <Chip
-              label={`+ ${t('store.addStore')}`}
+              icon="plus"
+              label={t('store.addStore')}
               onPress={() => router.push('/settings/store')}
             />
           </Row>
@@ -146,20 +151,25 @@ export default function StartRunScreen() {
 
       <View style={{ gap: spacing.sm }}>
         <AppText variant="label">{t('startRun.budget')}</AppText>
-        <AppText
-          testID="budget-display"
-          variant="display"
-          adjustsFontSizeToFit
-          numberOfLines={1}
-          accessibilityLiveRegion="polite"
-        >
-          {budgetText === '' ? money(0) : money(budgetMinor)}
-        </AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <Coin size={36} />
+          <AppText
+            testID="budget-display"
+            variant="display"
+            adjustsFontSizeToFit
+            numberOfLines={1}
+            accessibilityLiveRegion="polite"
+            style={{ flexShrink: 1 }}
+          >
+            {budgetText === '' ? money(0) : money(budgetMinor)}
+          </AppText>
+        </View>
         {suggestionChips.length > 0 ? (
           <Row style={{ flexWrap: 'wrap' }}>
             {suggestionChips.map((c) => (
               <Chip
                 key={c.key}
+                icon={c.key === 'last' ? 'repeat' : 'chart'}
                 label={t(c.label, { amount: money(c.amount) })}
                 onPress={() => setBudgetText(minorToInputString(c.amount, currency))}
               />
@@ -167,9 +177,7 @@ export default function StartRunScreen() {
           </Row>
         ) : null}
         {inflated ? (
-          <Card style={{ borderColor: colors.level.caution }}>
-            <AppText variant="caption">⚠ {t('startRun.inflatedWarning')}</AppText>
-          </Card>
+          <Banner tone="gold" icon="info" message={t('startRun.inflatedWarning')} />
         ) : null}
         {error ? (
           <AppText color={colors.negative} accessibilityLiveRegion="assertive">

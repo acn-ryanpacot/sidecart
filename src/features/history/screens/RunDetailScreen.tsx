@@ -10,7 +10,8 @@ import { useMoney } from '@/shared/hooks/useMoney';
 import { errorCode } from '@/shared/lib/errors';
 import { logger } from '@/shared/lib/logger';
 import { useSettings } from '@/shared/state/settingsStore';
-import { AppText, Button, Card, Divider, Field, Row } from '@/shared/ui/primitives';
+import { storeColorKey, Tile } from '@/shared/ui/icons';
+import { AppText, Button, Card, Divider, Field, Pill, Row } from '@/shared/ui/primitives';
 import { Screen } from '@/shared/ui/Screen';
 import { spacing, useTheme } from '@/shared/ui/theme';
 
@@ -77,6 +78,26 @@ export default function RunDetailScreen() {
   return (
     <Screen testID="run-detail">
       <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <Tile
+            name={run.status === 'abandoned' ? 'x' : 'pin'}
+            color={
+              run.status === 'abandoned'
+                ? colors.accent.grey
+                : colors.accent[storeColorKey(run.storeName)]
+            }
+            size={44}
+          />
+          <AppText variant="heading" style={{ flex: 1 }} numberOfLines={2}>
+            {run.storeName}
+          </AppText>
+          <Pill
+            label={status}
+            tone={run.status === 'abandoned' ? 'grey' : run.status === 'active' ? 'blue' : 'green'}
+            icon={run.status === 'completed' ? 'check' : run.status === 'active' ? 'cart' : 'x'}
+          />
+        </View>
+        <Divider />
         <Line label={t('detail.store')} value={run.storeName} />
         <Line label={t('detail.date')} value={formatDate(run.startedAt, run.timeZone, locale)} />
         <Line label={t('detail.status')} value={status} />
@@ -95,7 +116,7 @@ export default function RunDetailScreen() {
             <Line label={t('detail.actual')} value={money(run.actualTotalMinor ?? 0)} />
             <Line
               label={t('detail.savings')}
-              value={`${savings >= 0 ? '▲' : '▼'} ${money(savings)}`}
+              value={savings >= 0 ? `+${money(savings)}` : money(savings)}
               color={savings >= 0 ? colors.positive : colors.negative}
             />
             {run.creditedSavingsMinor !== null && run.creditedSavingsMinor !== savings ? (
@@ -139,6 +160,7 @@ export default function RunDetailScreen() {
           <Button
             testID="detail-edit-actual"
             variant="secondary"
+            icon="edit"
             label={t('detail.editActual')}
             onPress={() => {
               setActualText(minorToInputString(run.actualTotalMinor ?? 0, run.currency));
@@ -149,9 +171,12 @@ export default function RunDetailScreen() {
       ) : null}
 
       <Card>
-        <AppText variant="heading" accessibilityRole="header">
-          {t('detail.items')}
-        </AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <Tile name="cart" color={colors.accent.orange} size={34} />
+          <AppText variant="heading" accessibilityRole="header">
+            {t('detail.items')}
+          </AppText>
+        </View>
         {items.map((item, i) => (
           <View key={item.id} style={{ gap: spacing.xs }}>
             {i > 0 ? <Divider /> : null}
