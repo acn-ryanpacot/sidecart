@@ -16,7 +16,7 @@ export async function listAchievements(): Promise<{ badgeId: string; unlockedAt:
 export async function insertAchievement(badgeId: string, at: number): Promise<void> {
   await getDatabase()
     .insert(achievements)
-    .values({ ...stamps(), badgeId, unlockedAt: at })
+    .values({ ...stamps(), id: `badge-${badgeId}`, badgeId, unlockedAt: at })
     .onConflictDoNothing({ target: achievements.badgeId });
 }
 
@@ -31,7 +31,7 @@ export async function listLevelEvents(): Promise<{ level: number; reachedAt: num
 export async function insertLevelEvent(level: number, at: number): Promise<void> {
   await getDatabase()
     .insert(levelEvents)
-    .values({ ...stamps(), level, reachedAt: at })
+    .values({ ...stamps(), id: `level-${level}`, level, reachedAt: at })
     .onConflictDoNothing({ target: levelEvents.level });
 }
 

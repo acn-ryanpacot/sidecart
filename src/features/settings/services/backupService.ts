@@ -8,6 +8,7 @@ import { deleteReceiptPhotos } from '@/features/receipt/services/receiptService'
 import { migrations } from '@/shared/db/migrations';
 import * as backupRepo from '@/shared/db/repositories/backupRepo';
 import { seedCategories } from '@/shared/db/repositories/categoriesRepo';
+import { clearSyncBookkeeping, getSyncValue } from '@/shared/db/repositories/syncStateRepo';
 import { now } from '@/shared/lib/clock';
 import { AppError } from '@/shared/lib/errors';
 import { notifyDataChanged } from '@/shared/state/dataStore';
@@ -69,8 +70,14 @@ export function parseBackupJson(text: string): BackupFile {
   return result.data;
 }
 
+/** Signed in, a restore or reset would reach the account through sync (DECISIONS: Phase 4b). */
+async function requireSignedOut(): Promise<void> {
+  if (await getSyncValue('userId')) throw new AppError('signedIn');
+}
+
 /** Replaces all local data with the backup. Atomic: on failure nothing changes. */
 export async function restoreBackup(text: string): Promise<void> {
+  await requireSignedOut();
   const file = parseBackupJson(text);
   try {
     await backupRepo.restoreAll(file.data as backupRepo.BackupData);
@@ -145,7 +152,9 @@ export async function buildCsv(): Promise<string> {
 
 /** Deletes everything and returns the app to first launch. */
 export async function resetAllData(): Promise<void> {
+  await requireSignedOut();
   await backupRepo.deleteAll();
+  await clearSyncBookkeeping();
   deleteReceiptPhotos();
   await seedCategories();
   useSettingsStore.getState().replace(deviceDefaults());

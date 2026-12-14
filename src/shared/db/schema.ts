@@ -5,7 +5,14 @@
  * updatedAt, deletedAt (soft delete).
  */
 import { sql } from 'drizzle-orm';
-import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
 
 const base = () => ({
   id: text('id').primaryKey(),
@@ -89,13 +96,17 @@ export const runs = sqliteTable(
     questCompleted: bool('quest_completed'),
     /** Shopping list loaded into this run, if any. */
     listId: text('list_id').references(() => shoppingLists.id),
+    /** Device that started the run; "one active run" is per device (E4). */
+    deviceId: text('device_id'),
+    /** Account that finished the run; null before sign-in (this phone's person). */
+    completedBy: text('completed_by'),
   },
   (t) => [
     index('runs_status_completed_idx').on(t.status, t.completedAt),
     index('runs_store_idx').on(t.storeId),
     index('runs_local_date_idx').on(t.localDate),
-    uniqueIndex('runs_one_active')
-      .on(t.status)
+    uniqueIndex('runs_one_active_per_device')
+      .on(t.deviceId)
       .where(sql`status = 'active' AND deleted_at IS NULL`),
   ],
 );
@@ -196,3 +207,25 @@ export type Run = typeof runs.$inferSelect;
 export type CartItem = typeof cartItems.$inferSelect;
 export type PriceObservation = typeof priceMemory.$inferSelect;
 export type RunStatus = (typeof RUN_STATUSES)[number];
+
+/**
+ * Local-only sync bookkeeping (Phase 4b). Never synced and not in backups.
+ * sync_outbox is filled by SQLite triggers on every synced table, so repositories
+ * don't need to know about sync. `seq` grows on each change so a push only clears
+ * entries that weren't changed again while it was in flight.
+ */
+export const syncOutbox = sqliteTable(
+  'sync_outbox',
+  {
+    tableName: text('table_name').notNull(),
+    rowId: text('row_id').notNull(),
+    seq: integer('seq').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.tableName, t.rowId] })],
+);
+
+/** Key/value sync state: account, household, pull cursor and the "applying" flag. */
+export const syncState = sqliteTable('sync_state', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull(),
+});

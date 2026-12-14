@@ -42,6 +42,7 @@ import { deviceTimeZone, now } from '@/shared/lib/clock';
 import { AppError } from '@/shared/lib/errors';
 import { notifyDataChanged } from '@/shared/state/dataStore';
 import { currentSettings } from '@/shared/state/settingsStore';
+import { getSyncValue } from '@/shared/db/repositories/syncStateRepo';
 
 export interface ItemDraft {
   name: string | null;
@@ -516,6 +517,8 @@ export async function finishRun(
       actualTotalMinor: checkout.actualTotalMinor,
       savingsMinor: checkout.savingsMinor,
       creditedSavingsMinor: checkout.creditedSavingsMinor,
+      // Signed in: the account that finished it (DECISIONS: Phase 4b, decision B).
+      completedBy: await getSyncValue('userId'),
     });
     const after = await runsRepo.getSavingsStats();
     // Badges, levels and goals are recorded with the run's completion time.

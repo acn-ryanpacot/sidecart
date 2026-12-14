@@ -1,6 +1,8 @@
 import { withTransaction, getDatabase } from '../database';
 import * as s from '../schema';
 
+import { normalizeLocalIds } from './syncStateRepo';
+
 /** Tables in foreign-key order (parents first). */
 export const BACKUP_TABLES = {
   stores: s.stores,
@@ -61,5 +63,6 @@ export async function restoreAll(data: BackupData): Promise<void> {
         }
       }
     }
+    await normalizeLocalIds();
   });
 }

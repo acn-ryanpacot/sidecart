@@ -6,6 +6,7 @@ import { Alert, Modal, View } from 'react-native';
 import { normalizeThresholds } from '@/domain/alerts';
 import type { WeightUnit } from '@/domain/lineItems';
 import { bpsToPercentString, parsePercentBps } from '@/domain/money';
+import { useSyncStatus } from '@/features/sync/hooks/useAccount';
 import { errorCode } from '@/shared/lib/errors';
 import { logger } from '@/shared/lib/logger';
 import { useSettings } from '@/shared/state/settingsStore';
@@ -22,6 +23,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const settings = useSettings();
   const actions = useSettingsActions();
+  const { account } = useSyncStatus();
   const [currency, setCurrency] = useState(settings.currency);
   const [thresholds, setThresholds] = useState(
     settings.alertThresholdsBps.map(bpsToPercentString).join(', '),
@@ -74,6 +76,13 @@ export default function SettingsScreen() {
         icon="pin"
         label={t('settings.stores')}
         onPress={() => router.push('/settings/stores')}
+      />
+      <Button
+        testID="settings-account"
+        variant="secondary"
+        icon="cloud"
+        label={account ? t('settings.accountSignedIn') : t('settings.account')}
+        onPress={() => router.push('/account')}
       />
 
       <Card>

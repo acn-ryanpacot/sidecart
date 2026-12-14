@@ -34,7 +34,10 @@ export async function seedCategories(): Promise<void> {
     (c) => !existing.has(c.slug),
   );
   if (missing.length === 0) return;
-  await db.insert(categories).values(missing.map((c) => ({ ...stamps(), ...c })));
+  // Fixed ids so every phone agrees on them once data syncs (DECISIONS: Phase 4b).
+  await db
+    .insert(categories)
+    .values(missing.map((c) => ({ ...stamps(), id: `cat-${c.slug}`, ...c })));
 }
 
 export async function listCategories(): Promise<Category[]> {

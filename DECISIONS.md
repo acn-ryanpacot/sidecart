@@ -14,9 +14,10 @@ approved by the product owner on 2026-12-12 before Phase 1 started.
   `en-PH` formatting. All strings are English in `src/shared/i18n/en.json`.
 - **Platforms (D1):** Google Play first. iOS is a later milestone built from the same code with
   EAS cloud builds (no Mac needed).
-- **One active run per device (E4).** Enforced by a partial unique index on `runs.status`.
-- **Household level 6 (E4, open):** not answered yet. Assumed only the household owner needs
-  level 6; members join free. Revisit in Phase 4b.
+- **One active run per device (E4).** Enforced by a partial unique index on `runs.device_id`
+  (on `runs.status` until Phase 4b).
+- **Household level 6 (E4):** only the household owner needs level 6; members join free
+  (approved 2026-12-14).
 
 ## Savings and money
 
@@ -252,8 +253,73 @@ approved by the product owner on 2026-12-12 before Phase 1 started.
 - **Not done in 4a:** a Maestro flow for the level 3–5 screens (they need seeded level data);
   splash screen artwork; the level-up notification (E3), which moves to 4b.
 
+## Phase 4b-1: sign-in and sync across your own phones (2026-12-14)
+
+Approved with the 4b plan on 2026-12-14: only the owner needs level 6 (A); levels and badges
+count each person's own finished runs, with a household total shown separately (B); goals,
+badges, levels, side quests and the monthly budget follow the person, not the household (C);
+4b-1 before 4b-2 (D).
+
+- **Server shape (changed from the plan):** the plan said server tables would mirror the app's.
+  Instead every synced row is stored as JSON in one `sync_rows` table keyed by
+  (scope id, table, id). App schema changes then need no server migration, and a push merges
+  JSON keys (`data || new`) so an older app version can't erase columns it doesn't know.
+  Households and members are ordinary tables. All of it is in `supabase/migrations`.
+- **Scopes:** "household" rows (stores, products, price memory, runs, cart items, lists, list
+  items) and "user" rows (savings goals, badges, level records, the monthly budget setting).
+  In 4b-1 everyone has a household of one, made on first sign-in by `ensure_household()`.
+  Categories don't sync: their ids are now fixed (`cat-<slug>`), so every phone agrees.
+- **Access rules:** row-level security lets a person read and write only their own user rows
+  and their households' rows. No delete through the API; soft deletes travel as data.
+  Households and members can only be created by the server functions. Checked by
+  `npm run test:server` (PGlite, an in-memory Postgres, with a stand-in for Supabase's auth
+  schema), which is part of `npm run ci`.
+- **Later arrival wins (D7):** the server stamps each write with `rev` (microseconds, strictly
+  increasing per row). Push overwrites. Pull skips any row the phone still has an unsent edit
+  for, because that edit reaches the server later and wins. Known limit: two "add one more"
+  taps on the same item on two phones at the same moment can lose one.
+- **Outbox by triggers:** SQLite triggers on every synced table record changed row ids in
+  `sync_outbox`, so repositories don't know about sync. While applying pulled rows a flag in
+  `sync_state` turns them off. A push only clears entries that weren't changed again in flight.
+- **Pull:** pages of 500 by (rev, table, id), applied in one transaction with foreign-key
+  checks deferred to commit. Each pull re-reads the last 60 s, since a slow server commit can
+  land just behind the cursor; rows that already match aren't counted as changes. A row this
+  version can't store is skipped rather than blocking sync.
+- **Stable ids:** badges `badge-<id>`, level records `level-<n>`, settings `setting-<key>`, so
+  two phones earning the same badge write the same row. Migration 0004 moves old ids; a restore
+  does the same for backups from before it.
+- **Same barcode on two phones:** the older product wins; the other is marked deleted with its
+  barcode cleared, and items, prices and list entries move to the winner.
+- **Two active goals:** if two phones each start a goal offline, the newest stays active.
+- **One active run per device:** `runs.device_id` (a random id per install, kept in
+  `sync_state`, never synced). A run from another phone never blocks or shows as yours.
+- **Who finished a run (B):** `runs.completed_by` is the account id. Runs finished before the
+  first sign-in are given to that account. Level and badge maths still count every run on the
+  phone; it starts filtering by person in 4b-2, when other people's runs can arrive.
+- **Sign-in:** email code (Supabase OTP; the same email has a link that opens
+  `sidecart://auth-callback`) or native Google sign-in
+  (`@react-native-google-signin/google-signin` + `signInWithIdToken`), which needs an installed
+  build. Its config plugin is only needed for iOS (it requires an iOS URL scheme), so it isn't
+  added yet. The session is kept in `expo-sqlite/kv-store`, which ships with expo-sqlite,
+  instead of adding AsyncStorage. PKCE flow; tokens refresh only while the app is in front.
+- **First sign-in uploads everything on the phone.** Signing in on a phone that holds another
+  account's data would upload it to the new account; signing out first and resetting avoids it.
+- **When it syncs:** at start-up, on returning to the app, when the connection returns
+  (`expo-network`), 15 s after local changes, every 5 minutes, and from **Sync now**.
+- **Signed in, restore and reset are blocked** (`errors.signedIn`): sync would copy the
+  wiped or replaced data to the account. Sign out first.
+- **Account deletion (Google Play):** in the app, `delete_my_account()` deletes the person's
+  rows, the households they own (with those households' rows) and their auth user. Phones keep
+  their local copy. A web page explaining deletion is in `docs/account-deletion.md`.
+- **Config:** `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and
+  `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` from `.env.local` (git-ignored) or EAS environment
+  variables. Publishable keys, not the legacy anon key, which Supabase retires in 2027. Without
+  them the account screen says sign-in isn't set up. Steps: `docs/setup-sync.md`.
+- **Not verified yet:** nothing has run against a real Supabase project or Google account;
+  sync logic is tested against an in-memory fake server with the same rules.
+
 ## Not in Phase 1
 
-Streaks, chart, badges, goals, side quests, lists arrived in Phase 3; Phase 4a is above. Sign-in,
-sync and household (Phase 4b) are still to come. Scanning, Open Food Facts and duplicate-scan
+Streaks, chart, badges, goals, side quests, lists arrived in Phase 3; Phase 4a is above. Sign-in and
+sync (Phase 4b-1) are above; households and shared live runs (4b-2) are still to come. Scanning, Open Food Facts and duplicate-scan
 handling arrived in Phase 2.

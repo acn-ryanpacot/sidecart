@@ -42,7 +42,15 @@
     "monthlyInvalid": "Enter a monthly budget greater than zero, or turn it off.",
     "receiptUnreadable": "Couldn't read that photo. Try again in better light, or type the total.",
     "needsInstalledApp": "This needs the installed SideCart app. It isn’t available in Expo Go or the browser.",
-    "permissionDenied": "SideCart needs permission for this. You can allow it in your phone’s settings."
+    "permissionDenied": "SideCart needs permission for this. You can allow it in your phone’s settings.",
+    "signedIn": "Sign out first. While you're signed in, this would also change the data in your account.",
+    "syncFailed": "Couldn't sync. Your changes are saved on this phone and will sync later.",
+    "syncNotConfigured": "Sign-in isn't set up in this build of SideCart.",
+    "offline": "You're offline. Connect to the internet and try again.",
+    "emailInvalid": "Enter a valid email address.",
+    "codeInvalid": "That code didn't work. Check it, or send a new one.",
+    "signInFailed": "Couldn't sign you in. Please try again.",
+    "signInCancelled": "Sign-in was cancelled."
   },
   "money": {
     "empty": "Enter an amount.",
@@ -300,7 +308,9 @@
     "budgetNotification": "Budget in notifications",
     "budgetNotificationHint": "Shows what’s left while a run is active.",
     "keepReceipts": "Keep receipt photos",
-    "keepReceiptsHint": "Off: photos are read on the phone, then deleted."
+    "keepReceiptsHint": "Off: photos are read on the phone, then deleted.",
+    "account": "Account and sync",
+    "accountSignedIn": "Account and sync · signed in"
   },
   "levels": {
     "title": "Levels",
@@ -685,5 +695,39 @@
     "over": "{{amount}} over budget at {{store}}",
     "body_one": "{{spent}} of {{budget}} · {{count}} item",
     "body_other": "{{spent}} of {{budget}} · {{count}} items"
+  },
+  "account": {
+    "title": "Account and sync",
+    "intro": "Sign in to back up your runs, lists and prices, and to use SideCart on more than one phone.",
+    "localStays": "Everything stays on this phone too. SideCart keeps working offline and when you're signed out.",
+    "email": "Email",
+    "sendCode": "Email me a code",
+    "codeSent": "We sent a sign-in code to {{email}}. Type it below, or tap the link in the same email on this phone.",
+    "code": "Code",
+    "codeHint": "The 6-digit code from the email",
+    "verify": "Sign in",
+    "resend": "Send a new code",
+    "otherEmail": "Use a different email",
+    "orGoogle": "Or sign in with Google",
+    "google": "Continue with Google",
+    "googleNeedsApp": "Google sign-in needs the installed app",
+    "signingIn": "Signing you in…",
+    "backToSignIn": "Back to sign-in",
+    "signedInAs": "Signed in as",
+    "noEmail": "Google account",
+    "syncing": "Syncing…",
+    "lastSynced": "Last synced {{when}}",
+    "notSyncedYet": "Not synced yet",
+    "pending_one": "{{count}} change waiting to sync",
+    "pending_other": "{{count}} changes waiting to sync",
+    "syncNow": "Sync now",
+    "whatSyncs": "Synced: stores, products, prices, runs, lists, goals, badges, levels and your monthly budget. Theme, icon and other settings stay on each phone.",
+    "signOut": "Sign out",
+    "signOutHint": "Signing out keeps everything on this phone. Restoring a backup or resetting the app needs you signed out.",
+    "delete": "Delete account",
+    "deleteTitle": "Delete your account?",
+    "deleteBody": "This deletes your account and everything SideCart stored for it online. This phone keeps its own copy. This can't be undone.",
+    "deleteConfirm": "Delete account for good",
+    "deleteKeep": "Keep my account"
   }
 }

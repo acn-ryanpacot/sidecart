@@ -17,6 +17,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { loadSettings } from '@/features/settings/services/settingsService';
 import { evaluateEngagement } from '@/features/levels/services/engagementService';
 import { useRunNotification } from '@/features/run/hooks/useRunNotification';
+import { useSyncScheduler } from '@/features/sync/hooks/useSyncScheduler';
 import { initAppDatabase } from '@/shared/db/expoClient';
 import { seedCategories } from '@/shared/db/repositories/categoriesRepo';
 import { logger } from '@/shared/lib/logger';
@@ -102,6 +103,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <RunNotificationSync />
+      <SyncScheduler />
       <StatusBar style="light" />
       <Stack
         screenOptions={{
@@ -142,6 +144,8 @@ export default function RootLayout() {
         <Stack.Screen name="spending" options={{ title: t('spending.title') }} />
         <Stack.Screen name="monthly" options={{ title: t('monthly.title') }} />
         <Stack.Screen name="appearance" options={{ title: t('appearance.title') }} />
+        <Stack.Screen name="account" options={{ title: t('account.title') }} />
+        <Stack.Screen name="auth-callback" options={{ title: t('account.title') }} />
         <Stack.Screen name="settings/index" options={{ title: t('settings.title') }} />
         <Stack.Screen name="settings/stores" options={{ title: t('settings.stores') }} />
         <Stack.Screen
@@ -151,6 +155,12 @@ export default function RootLayout() {
       </Stack>
     </GestureHandlerRootView>
   );
+}
+
+/** Syncs with the account while signed in (renders nothing). */
+function SyncScheduler() {
+  useSyncScheduler();
+  return null;
 }
 
 /** Keeps the F8 run notification in step with the data (renders nothing). */

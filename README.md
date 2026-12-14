@@ -39,6 +39,10 @@ npx eas-cli@latest build --platform android --profile development
 The remaining-budget notification (Settings, Android) uses local notifications only. Test it on a
 development build; it hasn't been checked in Expo Go.
 
+**Sign-in and sync (level 6)** need a Supabase project and, for Google sign-in, a Google Cloud
+OAuth setup. Copy `.env.example` to `.env.local` and follow [docs/setup-sync.md](docs/setup-sync.md).
+Without them the app works as before and the account screen says sign-in isn't set up.
+
 **Web preview (for quick UI checks only):** expo-sqlite on web needs `SharedArrayBuffer`, which
 browsers only allow on cross-origin-isolated pages. Run `npm run web` (port 8081) and, in a second
 terminal, `npm run web:isolated`, then open http://localhost:8082. Android is the target platform;
@@ -51,7 +55,8 @@ npm test                 # all Jest tests
 npm run test:coverage    # with coverage (domain/ must stay ≥ 95%)
 npm run lint             # ESLint + Prettier
 npm run typecheck        # tsc --noEmit
-npm run ci               # lint + typecheck + coverage, as CI runs it
+npm run test:server      # Supabase access rules, on an in-memory Postgres
+npm run ci               # lint + typecheck + coverage + server rules, as CI runs it
 ```
 
 End-to-end (needs the app installed on an emulator or device):

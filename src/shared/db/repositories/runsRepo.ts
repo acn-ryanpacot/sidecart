@@ -4,6 +4,8 @@ import { now, stamps } from '../../lib/clock';
 import { getDatabase } from '../database';
 import { runs, stores, type Run, type RunStatus } from '../schema';
 
+import { getDeviceId } from './syncStateRepo';
+
 export interface NewRunInput {
   storeId: string;
   budgetMinor: number;
@@ -48,6 +50,8 @@ export async function createRun(input: NewRunInput): Promise<Run> {
     creditedSavingsMinor: null,
     firedAlertsMask: 0,
     note: null,
+    deviceId: await getDeviceId(),
+    completedBy: null,
   };
   await getDatabase().insert(runs).values(row);
   return { ...row, deletedAt: null };
@@ -68,7 +72,13 @@ export async function getActiveRun(): Promise<RunWithStore | undefined> {
     .select(runWithStore)
     .from(runs)
     .innerJoin(stores, eq(stores.id, runs.storeId))
-    .where(and(eq(runs.status, 'active'), isNull(runs.deletedAt)))
+    .where(
+      and(
+        eq(runs.status, 'active'),
+        isNull(runs.deletedAt),
+        eq(runs.deviceId, await getDeviceId()),
+      ),
+    )
     .limit(1);
   return flatten(rows)[0];
 }
@@ -90,6 +100,7 @@ export type RunPatch = Partial<
     | 'questId'
     | 'questCompleted'
     | 'listId'
+    | 'completedBy'
   >
 >;
 

@@ -18,6 +18,14 @@ export type AppErrorCode =
   | 'receiptUnreadable'
   | 'needsInstalledApp'
   | 'permissionDenied'
+  | 'signedIn'
+  | 'syncFailed'
+  | 'syncNotConfigured'
+  | 'offline'
+  | 'emailInvalid'
+  | 'codeInvalid'
+  | 'signInFailed'
+  | 'signInCancelled'
   | 'unknown';
 
 export class AppError extends Error {

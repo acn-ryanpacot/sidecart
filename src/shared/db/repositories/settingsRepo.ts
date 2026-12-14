@@ -19,6 +19,6 @@ export async function setSetting(key: string, value: string): Promise<void> {
       .set({ value, updatedAt: now(), deletedAt: null })
       .where(eq(settings.key, key));
   } else {
-    await db.insert(settings).values({ ...stamps(), key, value });
+    await db.insert(settings).values({ ...stamps(), id: `setting-${key}`, key, value });
   }
 }

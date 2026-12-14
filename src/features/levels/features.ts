@@ -24,7 +24,7 @@ export const FEATURES: readonly FeatureEntry[] = [
   { id: 'monthlyBudget', icon: 'calendar', color: 'blue', route: '/monthly' },
   { id: 'receiptScan', icon: 'receipt', color: 'brown', route: null, usedAt: 'checkout' },
   { id: 'themes', icon: 'palette', color: 'pink', route: '/appearance' },
-  { id: 'householdSync', icon: 'cloud', color: 'blue', route: null },
+  { id: 'householdSync', icon: 'cloud', color: 'blue', route: '/account' },
 ];
 
 export function isFeatureId(id: string): id is FeatureEntry['id'] {
