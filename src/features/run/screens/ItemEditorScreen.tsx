@@ -17,6 +17,9 @@ import {
   parseMoneyInput,
   parsePercentBps,
 } from '@/domain/money';
+import { packUnitPrice, parsePackSize, prefersImperial } from '@/domain/unitPrice';
+import { useFeatureAccess } from '@/features/levels/hooks/useEngagement';
+import { usePackSizeText, useUnitPriceLabel } from '@/features/prices/hooks/usePrices';
 import { formatDate } from '@/shared/format';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { useMoney } from '@/shared/hooks/useMoney';
@@ -63,6 +66,8 @@ interface FormState {
   discountKind: 'amount' | 'percent';
   discount: string;
   lastPaidAt: number | null;
+  /** F5 pack size as typed ("500 g"). */
+  packSize: string;
 }
 
 /** Set when the item comes from the scanner, or from ticking a list item. */
@@ -103,7 +108,17 @@ export default function ItemEditorScreen() {
         : null,
     [prefillProductId, runView.data?.run.storeId],
   );
-  if (!runView.data || (prefillProductId && prefill.loading)) {
+  const editingLine = runView.data?.items.find((i) => i.id === itemId);
+  const priceAccess = useFeatureAccess('priceHistory');
+  const sizesOn = priceAccess?.unlocked === true;
+  const sizeProductId = editingLine?.productId ?? prefillProductId;
+  const packSize = usePackSizeText(sizeProductId, sizesOn);
+  if (
+    !runView.data ||
+    (prefillProductId && prefill.loading) ||
+    priceAccess === null ||
+    (sizesOn && sizeProductId && packSize.loading)
+  ) {
     return (
       <Screen>
         <ActivityIndicator color={colors.primary} />
@@ -140,6 +155,8 @@ export default function ItemEditorScreen() {
       view={runView.data}
       editing={editing}
       scan={scan}
+      sizesOn={sizesOn}
+      initialPackSize={packSize.data ?? ''}
     />
   );
 }
@@ -149,11 +166,16 @@ function ItemForm({
   view,
   editing,
   scan,
+  sizesOn,
+  initialPackSize,
 }: {
   runId: string;
   view: RunView;
   editing: RunLine | undefined;
   scan?: ScanContext;
+  /** Level 3: pack sizes and unit prices. */
+  sizesOn: boolean;
+  initialPackSize: string;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -164,6 +186,7 @@ function ItemForm({
   const currency = view.run.currency;
   const storeId = view.run.storeId;
   const money = useMoney(currency);
+  const unitLabel = useUnitPriceLabel(currency);
 
   const blank = (): FormState => ({
     name: '',
@@ -177,6 +200,7 @@ function ItemForm({
     discountKind: 'amount',
     discount: '',
     lastPaidAt: null,
+    packSize: '',
   });
   const fromItem = (item: RunLine): FormState => ({
     name: item.name ?? '',
@@ -195,6 +219,7 @@ function ItemForm({
           ? minorToInputString(item.discountMinor, currency)
           : '',
     lastPaidAt: null,
+    packSize: initialPackSize,
   });
   const fromScan = (s: ScanContext): FormState => {
     const p = s.prefill;
@@ -203,6 +228,7 @@ function ItemForm({
       ...blank(),
       name: p?.name || s.listName || '',
       quantity: s.listQuantity ?? 1,
+      packSize: initialPackSize,
       categoryId: p?.categoryId ?? null,
       isTaxable: p?.categoryTaxable ?? true,
       ...(last
@@ -282,6 +308,8 @@ function ItemForm({
       : { ok: true as const, value: 0 };
   // A new scanned product must be named so the barcode can be remembered.
   const needsName = !!scan && !scan.productId && form.name.trim() === '';
+  const showSize = sizesOn && form.mode === 'each';
+  const parsedSize = showSize && form.packSize.trim() ? parsePackSize(form.packSize) : null;
   const errors = {
     name: needsName ? t('item.nameRequired') : null,
     price: !price.ok ? t(`money.${price.error}`) : null,
@@ -292,8 +320,17 @@ function ItemForm({
         : !discountAmount.ok
           ? t(`money.${discountAmount.error}`)
           : null,
+    packSize:
+      showSize && form.packSize.trim() !== '' && parsedSize === null
+        ? t('item.packSizeInvalid')
+        : null,
   };
-  const valid = !errors.name && !errors.price && !errors.weight && !errors.discount;
+  const valid =
+    !errors.name && !errors.price && !errors.weight && !errors.discount && !errors.packSize;
+  const unitPrice =
+    parsedSize && price.ok
+      ? packUnitPrice(price.value, parsedSize, prefersImperial(settings.weightUnit))
+      : null;
 
   const draft: ItemDraft | null =
     !valid || !price.ok || !discountAmount.ok
@@ -312,6 +349,7 @@ function ItemForm({
           productId: scan?.productId ?? null,
           barcode: scan?.barcode ?? null,
           listItemId: scan?.listItemId ?? null,
+          packSize: showSize ? form.packSize : undefined,
         };
 
   const lineTotal = draft
@@ -522,6 +560,24 @@ function ItemForm({
         ) : null}
       </View>
 
+      {showSize ? (
+        <View style={{ gap: spacing.xs }}>
+          <Field
+            testID="item-pack-size"
+            label={t('item.packSize')}
+            hint={t('item.packSizeHint')}
+            placeholder={t('item.packSizePlaceholder')}
+            value={form.packSize}
+            onChangeText={(packSize) => set({ packSize })}
+            autoCapitalize="none"
+            error={show(errors.packSize)}
+          />
+          {unitPrice ? (
+            <Pill testID="item-unit-price" tone="blue" icon="ruler" label={unitLabel(unitPrice)} />
+          ) : null}
+        </View>
+      ) : null}
+
       {form.mode === 'each' ? (
         <View style={{ gap: spacing.xs }}>
           <AppText variant="label">{t('item.quantity')}</AppText>
@@ -622,6 +678,19 @@ function ItemForm({
           error={show(errors.discount)}
         />
       </View>
+
+      {sizesOn && editing?.productId ? (
+        <Button
+          testID="item-price-history"
+          variant="ghost"
+          icon="trend"
+          label={t('prices.open')}
+          onPress={() => {
+            const productId = editing.productId;
+            if (productId) router.push({ pathname: '/prices/[productId]', params: { productId } });
+          }}
+        />
+      ) : null}
 
       {lineTotal !== null ? (
         <AppText testID="item-line-total" variant="heading" accessibilityLiveRegion="polite">

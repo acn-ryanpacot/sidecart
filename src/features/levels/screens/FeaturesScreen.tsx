@@ -50,7 +50,9 @@ export default function FeaturesScreen() {
     const sub = access.unlocked
       ? f.route
         ? t(`features.sub.${f.id}`)
-        : t('features.comingSoon')
+        : f.usedAt
+          ? t(`features.usedAt.${f.usedAt}`)
+          : t('features.comingSoon')
       : t('features.toGo', { amount: money(access.toGoMinor) });
     return (
       <Pressable

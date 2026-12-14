@@ -20,7 +20,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: 'com.sqd.sidecart',
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
+      backgroundColor: '#3550E6',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
@@ -42,6 +42,43 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         microphonePermission: false,
         recordAudioAndroid: false,
       },
+    ],
+    [
+      'expo-image-picker',
+      {
+        cameraPermission: 'SideCart uses the camera to scan barcodes and receipts.',
+        photosPermission: 'SideCart reads the total from a receipt photo you choose.',
+        microphonePermission: false,
+      },
+    ],
+    [
+      'expo-notifications',
+      {
+        icon: './assets/notification-icon.png',
+        color: '#3550E6',
+      },
+    ],
+    [
+      // Level 5 alternate icons (D6). Names must match NATIVE_ICON in appearanceService.
+      'expo-alternate-app-icons',
+      [
+        {
+          name: 'Market',
+          ios: './assets/icons/icon-market.png',
+          android: {
+            foregroundImage: './assets/android-icon-foreground.png',
+            backgroundColor: '#0D7A48',
+          },
+        },
+        {
+          name: 'Night',
+          ios: './assets/icons/icon-night.png',
+          android: {
+            foregroundImage: './assets/icons/android-foreground-night.png',
+            backgroundColor: '#1C1A33',
+          },
+        },
+      ],
     ],
   ],
   experiments: {

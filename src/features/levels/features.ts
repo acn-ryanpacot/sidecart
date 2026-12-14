@@ -11,16 +11,19 @@ export interface FeatureEntry {
   icon: IconName;
   color: AccentName;
   route: Href | null;
+  /** For tools that live inside another screen rather than having their own. */
+  usedAt?: 'checkout';
 }
 
 export const FEATURES: readonly FeatureEntry[] = [
   { id: 'shoppingLists', icon: 'list', color: 'blue', route: '/lists' },
   { id: 'savingsGoals', icon: 'target', color: 'green', route: '/goals' },
   { id: 'sideQuests', icon: 'flag', color: 'pink', route: '/quests' },
-  { id: 'priceHistory', icon: 'trend', color: 'teal', route: null },
-  { id: 'categorySpending', icon: 'chart', color: 'orange', route: null },
-  { id: 'receiptScan', icon: 'receipt', color: 'brown', route: null },
-  { id: 'themes', icon: 'palette', color: 'pink', route: null },
+  { id: 'priceHistory', icon: 'trend', color: 'teal', route: '/prices' },
+  { id: 'categorySpending', icon: 'chart', color: 'orange', route: '/spending' },
+  { id: 'monthlyBudget', icon: 'calendar', color: 'blue', route: '/monthly' },
+  { id: 'receiptScan', icon: 'receipt', color: 'brown', route: null, usedAt: 'checkout' },
+  { id: 'themes', icon: 'palette', color: 'pink', route: '/appearance' },
   { id: 'householdSync', icon: 'cloud', color: 'blue', route: null },
 ];
 

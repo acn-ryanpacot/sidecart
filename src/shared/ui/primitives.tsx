@@ -450,15 +450,18 @@ export function Banner({
   message,
   tone,
   icon = 'bolt',
+  testID,
 }: {
   message: string;
   tone: Tone;
   icon?: IconName;
+  testID?: string;
 }) {
   const { colors } = useTheme();
   const t = colors.tint[tone];
   return (
     <View
+      testID={testID}
       accessibilityLiveRegion="assertive"
       accessibilityRole="alert"
       style={[styles.banner, { backgroundColor: t.bg }]}

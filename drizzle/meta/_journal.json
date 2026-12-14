@@ -15,6 +15,13 @@
       "when": 1797159634812,
       "tag": "0001_cute_punisher",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797202598246,
+      "tag": "0002_pack_size",
+      "breakpoints": true
     }
   ]
 }

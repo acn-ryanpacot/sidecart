@@ -13,6 +13,7 @@ export type FeatureId =
   | 'sideQuests'
   | 'priceHistory'
   | 'categorySpending'
+  | 'monthlyBudget'
   | 'receiptScan'
   | 'themes'
   | 'householdSync';
@@ -35,7 +36,12 @@ export const LEVELS: readonly LevelDef[] = [
     unlocks: ['shoppingLists', 'savingsGoals', 'sideQuests'],
   },
   { level: 3, nameKey: 'pathfinder', thresholdMajor: 75, unlocks: ['priceHistory'] },
-  { level: 4, nameKey: 'strategist', thresholdMajor: 150, unlocks: ['categorySpending'] },
+  {
+    level: 4,
+    nameKey: 'strategist',
+    thresholdMajor: 150,
+    unlocks: ['categorySpending', 'monthlyBudget'],
+  },
   { level: 5, nameKey: 'champion', thresholdMajor: 300, unlocks: ['receiptScan', 'themes'] },
   { level: 6, nameKey: 'guildmaster', thresholdMajor: 500, unlocks: ['householdSync'] },
 ];

@@ -13,6 +13,11 @@ export type AppErrorCode =
   | 'goalInvalid'
   | 'listInvalid'
   | 'featureLocked'
+  | 'sizeInvalid'
+  | 'monthlyInvalid'
+  | 'receiptUnreadable'
+  | 'needsInstalledApp'
+  | 'permissionDenied'
   | 'unknown';
 
 export class AppError extends Error {

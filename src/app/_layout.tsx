@@ -16,6 +16,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { loadSettings } from '@/features/settings/services/settingsService';
 import { evaluateEngagement } from '@/features/levels/services/engagementService';
+import { useRunNotification } from '@/features/run/hooks/useRunNotification';
 import { initAppDatabase } from '@/shared/db/expoClient';
 import { seedCategories } from '@/shared/db/repositories/categoriesRepo';
 import { logger } from '@/shared/lib/logger';
@@ -100,6 +101,7 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      <RunNotificationSync />
       <StatusBar style="light" />
       <Stack
         screenOptions={{
@@ -135,6 +137,11 @@ export default function RootLayout() {
         <Stack.Screen name="quests" options={{ title: t('quests.title') }} />
         <Stack.Screen name="lists/index" options={{ title: t('lists.title') }} />
         <Stack.Screen name="lists/[listId]" options={{ title: '' }} />
+        <Stack.Screen name="prices/index" options={{ title: t('prices.title') }} />
+        <Stack.Screen name="prices/[productId]" options={{ title: '' }} />
+        <Stack.Screen name="spending" options={{ title: t('spending.title') }} />
+        <Stack.Screen name="monthly" options={{ title: t('monthly.title') }} />
+        <Stack.Screen name="appearance" options={{ title: t('appearance.title') }} />
         <Stack.Screen name="settings/index" options={{ title: t('settings.title') }} />
         <Stack.Screen name="settings/stores" options={{ title: t('settings.stores') }} />
         <Stack.Screen
@@ -144,4 +151,10 @@ export default function RootLayout() {
       </Stack>
     </GestureHandlerRootView>
   );
+}
+
+/** Keeps the F8 run notification in step with the data (renders nothing). */
+function RunNotificationSync() {
+  useRunNotification();
+  return null;
 }

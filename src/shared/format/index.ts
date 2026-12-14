@@ -34,6 +34,18 @@ export function formatDate(epochMs: number, timeZone: string, locale: string): s
   }
 }
 
+/** 'YYYY-MM-DD' (a run's local date) → "Dec 12". */
+export function formatDayKey(dateKey: string, locale: string): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  if (!y || !m || !d) return dateKey;
+  const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', timeZone: 'UTC' };
+  try {
+    return new Intl.DateTimeFormat(locale, opts).format(new Date(Date.UTC(y, m - 1, d)));
+  } catch {
+    return dateKey;
+  }
+}
+
 /** 'YYYY-MM' → "December 2026". */
 export function formatMonth(month: string, locale: string): string {
   const [y, m] = month.split('-').map(Number);

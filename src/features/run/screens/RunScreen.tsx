@@ -363,6 +363,8 @@ export default function RunScreen() {
                 null
               }
               currency={currency}
+              unitPrice={view.insights.unitPrices[item.id] ?? null}
+              hint={view.insights.hints[item.id] ?? null}
               onPress={() =>
                 router.push({
                   pathname: '/run/[runId]/item',

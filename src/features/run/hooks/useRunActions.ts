@@ -1,3 +1,5 @@
+import { monthlyWarning } from '@/features/spending/services/spendingService';
+
 import * as runService from '../services/runService';
 
 /** Thin hook facade so screens never import services directly. */
@@ -14,6 +16,7 @@ export function useRunActions() {
     suggestProducts: runService.suggestProducts,
     suggestUsuals: runService.suggestUsuals,
     getRunView: runService.getRunView,
+    monthlyWarning,
   };
 }
 

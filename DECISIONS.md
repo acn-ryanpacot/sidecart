@@ -199,10 +199,61 @@ approved by the product owner on 2026-12-12 before Phase 1 started.
   tax is added on top. One tap removes them, with one undo for all.
 - **Usuals (F4)** are products bought on 2 or more finished runs at the same store, shown as
   one-tap chips on a blank add screen with the price paid there last. They are not level-gated.
-- **Not done in Phase 3:** the streak notification (E3) needs notifications and moves to Phase 4.
-  Lists have no reordering yet.
+- **Not done in Phase 3:** the level-up notification (E3: tell the user they levelled up when the
+  app was in the background) needs notifications and moves to Phase 4b. Lists have no reordering yet.
+
+## Phase 4a: levels 3–5 tools, monthly budget, budget notification (2026-12-14)
+
+- **Split (E1):** 4a is everything that works without an account. 4b (sign-in, sync, household,
+  level 6) is planned separately and needs a Supabase project and Google sign-in set up first.
+- **Pack size (F5) is a core-entity change, approved 2026-12-14:** products gain optional
+  `size_milli` (thousandths, like weights) and `size_unit` (g, kg, ml, l, oz, lb, pc). Migration
+  `0002_pack_size`. The size belongs to the product, so it's typed once and reused. Older backups
+  restore with no sizes.
+- **Unit prices** are display figures, rounded once to the centavo, and never feed a total.
+  Packaged items show per 100 g / per 100 ml / per piece (per oz for lb/oz users); items sold by
+  weight also show the other unit (per 100 g for per-kg prices). Level 3, with price history.
+- **Price history (level 3)** uses only prices in the current currency, and only on the latest
+  price's basis (per item, or by weight converted to the same unit); others are counted as
+  "left out". The chart draws up to 4 stores, colours fixed by first-seen order and checked for
+  colour-blind separation in light and dark; the store list below is the full table.
+- **Cheaper-elsewhere hint (level 3):** a quiet line on the cart row when the same product cost
+  less at another store in the last 60 days, comparing like with like. Never a pop-up. Finished
+  runs don't show hints.
+- **Spending by category (level 4)** uses bars, not a donut: bars compare 11 categories more
+  accurately. Figures are item line totals from finished runs; coupons are a separate row; tax added
+  on top (US style) is not split by category. "Other" is items with no category and is always listed
+  last. Periods: this month, last 3 months, all time, with the change versus the period before.
+- **Monthly budget (F7)** is its own unlock at level 4, next to category spending. Spent = receipt
+  totals of finished runs this month (estimates where the receipt was skipped), by each run's local
+  date. The dashboard card shows when it's set and no run is open. Starting a run warns, never
+  blocks, when its budget is more than what's left.
+- **Receipt scan (level 5)** reads text on the phone with `expo-text-extractor` (ML Kit on
+  Android, Vision on iOS). `domain/receiptTotal.ts` joins label and amount columns, prefers
+  TOTAL / AMOUNT DUE / GRAND TOTAL, skips SUBTOTAL, VATABLE, VAT, item counts, savings and LESS
+  lines, fixes O-for-0 misreads, and cross-checks against CASH − CHANGE. It only pre-fills the
+  field: the user always confirms. Photos are deleted after reading unless "Keep receipt photos" is
+  on (then kept per run under the app's documents; not in backups; removed by "Delete all data").
+  10 synthetic receipt texts pass; **the real 8-of-10 photo check still needs real receipts.**
+- **Themes (level 5):** Quest blue / Night run plus Palengke green, Mango sunset and Ube, each with
+  light and dark. Themes recolour brand parts only (header, buttons, links, page tint); budget and
+  money colours stay the same so they keep their meaning. All text pairs were checked for 4.5:1.
+- **App icons (D6):** a real SideCart icon (cart with a coin dropping in) replaces the Expo
+  placeholder, plus Market (green) and Night (navy, gold cart) alternates via
+  `expo-alternate-app-icons`. Source SVGs are drawn in a build script; PNGs live in `assets/`.
+- **Native modules are optional at runtime:** receipt text and icon switching look their modules
+  up with `requireOptionalNativeModule`, so Expo Go and the web keep working and show "needs the
+  installed app". These two need a development build. `expo-dev-client` is installed so `eas build --profile development`
+  produces one; it has no effect on Expo Go or release builds.
+- **Remaining-budget notification (F8):** Android only, off by default, asks for permission when
+  turned on. One ongoing, silent notification (low-importance channel) updated in place while a run
+  is active, with Add item and Scan buttons; cleared when the run ends. Not level-gated. iOS gets a
+  Live Activity later.
+- **Not done in 4a:** a Maestro flow for the level 3–5 screens (they need seeded level data);
+  splash screen artwork; the level-up notification (E3), which moves to 4b.
 
 ## Not in Phase 1
 
-Streaks, chart, badges, goals, side quests, lists arrived in Phase 3 (above); everything in Phase 4
-is still to come. Scanning, Open Food Facts and duplicate-scan handling arrived in Phase 2.
+Streaks, chart, badges, goals, side quests, lists arrived in Phase 3; Phase 4a is above. Sign-in,
+sync and household (Phase 4b) are still to come. Scanning, Open Food Facts and duplicate-scan
+handling arrived in Phase 2.

@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, like, max, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, like, max, sql } from 'drizzle-orm';
 
 import { normalizeName } from '../../../domain/text';
 import { now, stamps } from '../../lib/clock';
@@ -8,6 +8,7 @@ import {
   priceMemory,
   products,
   runs,
+  stores,
   type PriceObservation,
   type Product,
 } from '../schema';
@@ -43,6 +44,8 @@ export async function upsertUserProduct(
     brand: null,
     categoryId,
     source: 'user' as const,
+    sizeMilli: null,
+    sizeUnit: null,
   };
   await db.insert(products).values(row);
   return { ...row, deletedAt: null };
@@ -83,6 +86,8 @@ export async function insertBarcodeProduct(input: {
     brand: input.brand,
     categoryId: input.categoryId,
     source: input.source,
+    sizeMilli: null,
+    sizeUnit: null,
   };
   await getDatabase().insert(products).values(row);
   return { ...row, deletedAt: null };
@@ -175,4 +180,83 @@ export async function frequentAtStore(
     .having(sql`${times} >= 2`)
     .orderBy(desc(times), desc(max(cartItems.createdAt)))
     .limit(limit);
+}
+
+/** F5: sets or clears a product's pack size. */
+export async function updateProductSize(
+  id: string,
+  size: { sizeMilli: number; sizeUnit: NonNullable<Product['sizeUnit']> } | null,
+): Promise<void> {
+  await getDatabase()
+    .update(products)
+    .set({ sizeMilli: size?.sizeMilli ?? null, sizeUnit: size?.sizeUnit ?? null, updatedAt: now() })
+    .where(eq(products.id, id));
+}
+
+export interface ObservationWithStore extends PriceObservation {
+  storeName: string;
+}
+
+const observationWithStore = { obs: priceMemory, storeName: stores.name };
+
+/** Every remembered price for a product, at every store, oldest first. */
+export async function priceObservations(productId: string): Promise<ObservationWithStore[]> {
+  const rows = await getDatabase()
+    .select(observationWithStore)
+    .from(priceMemory)
+    .innerJoin(stores, eq(stores.id, priceMemory.storeId))
+    .where(and(eq(priceMemory.productId, productId), isNull(priceMemory.deletedAt)))
+    .orderBy(priceMemory.observedAt);
+  return rows.map((r) => ({ ...r.obs, storeName: r.storeName }));
+}
+
+/** Remembered prices for several products since a time, for the cheaper-elsewhere hint. */
+export async function recentObservations(
+  productIds: readonly string[],
+  sinceMs: number,
+): Promise<ObservationWithStore[]> {
+  if (productIds.length === 0) return [];
+  const rows = await getDatabase()
+    .select(observationWithStore)
+    .from(priceMemory)
+    .innerJoin(stores, eq(stores.id, priceMemory.storeId))
+    .where(
+      and(
+        inArray(priceMemory.productId, [...productIds]),
+        gte(priceMemory.observedAt, sinceMs),
+        isNull(priceMemory.deletedAt),
+        isNull(stores.deletedAt),
+      ),
+    );
+  return rows.map((r) => ({ ...r.obs, storeName: r.storeName }));
+}
+
+/** Products with at least one remembered price, most recently priced first. */
+export async function productsWithPrices(
+  query: string,
+  limit = 30,
+): Promise<{ product: Product; lastSeen: number; count: number }[]> {
+  const q = normalizeName(query);
+  const escaped = q.replace(/[\\%_]/g, (c) => `\\${c}`);
+  const lastSeen = sql<number>`MAX(${priceMemory.observedAt})`;
+  const count = sql<number>`COUNT(${priceMemory.id})`;
+  const rows = await getDatabase()
+    .select({ product: products, lastSeen, count })
+    .from(products)
+    .innerJoin(priceMemory, eq(priceMemory.productId, products.id))
+    .where(
+      and(
+        isNull(products.deletedAt),
+        isNull(priceMemory.deletedAt),
+        q ? like(products.normalizedName, `%${escaped}%`) : undefined,
+      ),
+    )
+    .groupBy(products.id)
+    .orderBy(desc(lastSeen))
+    .limit(limit);
+  return rows.map((r) => ({
+    product: r.product,
+    lastSeen: Number(r.lastSeen),
+    count: Number(r.count),
+  }));
 }

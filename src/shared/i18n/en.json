@@ -37,7 +37,12 @@
     "taxRateInvalid": "Enter a tax rate between 0 and 100%.",
     "goalInvalid": "Give the goal a name and a target above zero.",
     "listInvalid": "Give the list a name.",
-    "featureLocked": "Reach the level that unlocks this first."
+    "featureLocked": "Reach the level that unlocks this first.",
+    "sizeInvalid": "Enter a pack size like 500 g, 1.5 L or 30 pcs.",
+    "monthlyInvalid": "Enter a monthly budget greater than zero, or turn it off.",
+    "receiptUnreadable": "Couldn't read that photo. Try again in better light, or type the total.",
+    "needsInstalledApp": "This needs the installed SideCart app. It isn’t available in Expo Go or the browser.",
+    "permissionDenied": "SideCart needs permission for this. You can allow it in your phone’s settings."
   },
   "money": {
     "empty": "Enter an amount.",
@@ -192,7 +197,11 @@
     "nameScan": "Name",
     "fromList": "From your list",
     "listPriced": "Price from your last trip here.",
-    "listNoPrice": "No price yet at this store. Enter what the shelf says."
+    "listNoPrice": "No price yet at this store. Enter what the shelf says.",
+    "packSize": "Pack size (optional)",
+    "packSizeHint": "Like 500 g, 1 L or 30 pcs. Used for unit prices.",
+    "packSizePlaceholder": "e.g. 500 g",
+    "packSizeInvalid": "Enter a size like 500 g, 1.5 L or 30 pcs."
   },
   "categories": {
     "produce": "Produce",
@@ -287,7 +296,11 @@
     "resetBody": "This permanently deletes every run, store and setting. Type RESET to confirm.",
     "resetWord": "RESET",
     "resetDone": "All data was deleted.",
-    "saved": "Saved"
+    "saved": "Saved",
+    "budgetNotification": "Budget in notifications",
+    "budgetNotificationHint": "Shows what’s left while a run is active.",
+    "keepReceipts": "Keep receipt photos",
+    "keepReceiptsHint": "Off: photos are read on the phone, then deleted."
   },
   "levels": {
     "title": "Levels",
@@ -379,7 +392,8 @@
       "categorySpending": "Spending by category",
       "receiptScan": "Receipt scan",
       "themes": "Themes and app icons",
-      "householdSync": "Household and sync"
+      "householdSync": "Household and sync",
+      "monthlyBudget": "Monthly budget"
     },
     "desc": {
       "shoppingLists": "Plan a trip before you go. See its estimated total at the store from prices you've paid, then load the list into a run.",
@@ -388,8 +402,9 @@
       "priceHistory": "See how a product's price changed over time and which store charged least. Get a hint in the store when you've paid less elsewhere.",
       "categorySpending": "See where your money goes, by category, this month or over time.",
       "receiptScan": "Photograph your receipt at checkout and SideCart reads the total for you to confirm.",
-      "themes": "Three extra colour themes and two alternate app icons.",
-      "householdSync": "Sign in to back up to the cloud and share runs, lists and stores with your household."
+      "themes": "Three extra colour themes, each with light and dark, and two alternate app icons.",
+      "householdSync": "Sign in to back up to the cloud and share runs, lists and stores with your household.",
+      "monthlyBudget": "Set a budget for the whole month and see how much is left after every run."
     },
     "sampleText": {
       "shoppingLists": "Weekly groceries · 14 items · ≈ ₱2,180.00",
@@ -399,12 +414,20 @@
       "categorySpending": "Pantry 32% · Dairy 18% · Produce 15%",
       "receiptScan": "TOTAL ₱2,113.60 → confirm",
       "themes": "Palengke green · Mango sunset · Ube",
-      "householdSync": "Ana added Eggs, tray of 30 · just now"
+      "householdSync": "Ana added Eggs, tray of 30 · just now",
+      "monthlyBudget": "₱3,854.80 left of ₱12,000.00 · 19 days left"
     },
     "sub": {
       "shoppingLists": "Plan a trip and see its total",
       "savingsGoals": "Save toward something",
-      "sideQuests": "Pick one per run"
+      "sideQuests": "Pick one per run",
+      "priceHistory": "Prices by store and unit prices",
+      "categorySpending": "Where your money goes",
+      "monthlyBudget": "A cap for the whole month",
+      "themes": "Colour themes and app icons"
+    },
+    "usedAt": {
+      "checkout": "Find it at checkout."
     }
   },
   "badges": {
@@ -550,5 +573,117 @@
   "usuals": {
     "title": "Your usuals here",
     "a11y": "Add {{name}} at {{price}}"
+  },
+  "unitPrice": {
+    "label": "{{amount}} / {{per}}",
+    "per": {
+      "100g": "100 g",
+      "100ml": "100 ml",
+      "kg": "kg",
+      "l": "L",
+      "oz": "oz",
+      "lb": "lb",
+      "pc": "pc"
+    }
+  },
+  "prices": {
+    "title": "Price history",
+    "open": "Price history",
+    "intro": "Every product you’ve bought, with what you paid at each store.",
+    "search": "Search products",
+    "noMatch": "No products match.",
+    "empty": "Prices appear here after you add items to a run.",
+    "seen_one": "{{count}} price · last {{date}}",
+    "seen_other": "{{count}} prices · last {{date}}",
+    "overTime": "Price over time",
+    "perEach": "Per item",
+    "perWeight": "Per {{unit}}",
+    "none": "No prices yet.",
+    "moreStores_one": "{{count}} more store is in the list below.",
+    "moreStores_other": "{{count}} more stores are in the list below.",
+    "skipped_one": "{{count}} price was left out because it was priced differently (per item vs by weight).",
+    "skipped_other": "{{count}} prices were left out because they were priced differently (per item vs by weight).",
+    "lowHigh": "Low {{low}} · High {{high}}",
+    "latestOn": "Latest {{date}}",
+    "bestDeal": "Best deal lately: {{store}}, {{amount}} less",
+    "barcode": "Barcode {{code}}",
+    "hint": "{{price}} at {{store}} on {{date}}",
+    "chartA11y_one": "{{count}} price, {{from}}",
+    "chartA11y_other": "{{count}} prices, from {{from}} to {{to}}",
+    "readout": "{{price}} at {{store}} · {{date}}"
+  },
+  "spending": {
+    "title": "Spending by category",
+    "period": "Period",
+    "month": "This month",
+    "quarter": "3 months",
+    "all": "All time",
+    "allTime": "All time",
+    "last3": "Last 3 months",
+    "other": "Other",
+    "up": "{{pct}} more than the period before",
+    "down": "{{pct}} less than the period before",
+    "noPrevious": "Nothing to compare with yet.",
+    "empty": "No finished runs in this period.",
+    "rowA11y": "{{name}}, {{amount}}, {{pct}}",
+    "coupons": "Coupons",
+    "note": "From the items in finished runs. Items with no category count as Other."
+  },
+  "monthly": {
+    "title": "Monthly budget",
+    "thisMonth": "This month",
+    "intro": "Set a budget for the whole month. SideCart adds up every finished run and warns you when a new run would go past it.",
+    "daysLeft_one": "{{count}} day left",
+    "daysLeft_other": "{{count}} days left",
+    "left": "{{amount}} left",
+    "over": "{{amount}} over",
+    "spentOf": "{{spent}} spent of {{cap}}",
+    "perWeek": "About {{amount}} a week to stay on track",
+    "amount": "Monthly budget",
+    "amountHint": "Covers every run this month.",
+    "save": "Save",
+    "turnOff": "Turn off",
+    "runs": "This month’s runs",
+    "runRow": "{{date}} · {{store}}",
+    "more_one": "{{count}} more run",
+    "more_other": "{{count}} more runs",
+    "startWarning": "That’s more than the {{amount}} left in your monthly budget.",
+    "startOver": "Your monthly budget is already used up."
+  },
+  "appearance": {
+    "title": "Look and feel",
+    "colors": "Colour theme",
+    "reward": "Champion reward",
+    "lockedA11y": "{{name}}, locked until level 5",
+    "icon": "App icon",
+    "iconNeedsApp": "Changing the icon needs the installed app.",
+    "themes": {
+      "quest": "Quest blue",
+      "night": "Night run",
+      "palengke": "Palengke green",
+      "mango": "Mango sunset",
+      "ube": "Ube"
+    },
+    "icons": {
+      "classic": "Classic",
+      "market": "Market",
+      "night": "Night"
+    }
+  },
+  "receipt": {
+    "title": "Scan receipt",
+    "needsApp": "Receipt scan needs the installed app.",
+    "take": "Take photo",
+    "retake": "Retake photo",
+    "pick": "Choose photo",
+    "notFound": "Couldn’t find the total on that receipt. Type it in.",
+    "found": "Found {{amount}}. Your estimate was {{estimate}}. Check it, then confirm."
+  },
+  "notify": {
+    "channel": "Run budget",
+    "left": "{{amount}} left at {{store}}",
+    "over": "{{amount}} over budget at {{store}}",
+    "body_one": "{{spent}} of {{budget}} · {{count}} item",
+    "body_other": "{{spent}} of {{budget}} · {{count}} items"
   }
 }

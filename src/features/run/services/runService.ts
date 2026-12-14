@@ -21,8 +21,10 @@ import { computeCheckout, canFinishRun, type CheckoutResult } from '@/domain/sav
 import { putBackSuggestions } from '@/domain/putBack';
 import { isQuestId, type QuestId } from '@/domain/quests';
 import { localDateKey } from '@/domain/time';
+import { parsePackSize, type PackSize } from '@/domain/unitPrice';
 import { computeRunTotals, type RunTotals } from '@/domain/totals';
 import { SAVINGS_CAP_BPS } from '@/features/levels/levels.config';
+import { lineInsights, type LineInsights } from '@/features/prices/services/priceService';
 import {
   evaluateEngagement,
   judgeQuest,
@@ -58,6 +60,11 @@ export interface ItemDraft {
   barcode?: string | null;
   /** Shopping-list item this line ticks off (level 2). */
   listItemId?: string | null;
+  /**
+   * Pack size as typed, e.g. "500 g" (F5, level 3). Undefined leaves the
+   * product's size alone; an empty string clears it.
+   */
+  packSize?: string;
 }
 
 export interface RunLine extends CartItem {
@@ -84,6 +91,8 @@ export interface RunView {
   list: { id: string; name: string; items: RunListItem[] } | null;
   /** F2: line ids that would bring the run back under budget, when over. */
   putBack: string[];
+  /** Level 3: unit prices and cheaper-elsewhere hints by line id (empty while locked). */
+  insights: LineInsights;
 }
 
 export interface MutationResult {
@@ -138,6 +147,7 @@ function buildView(
   const thresholds = currentSettings().alertThresholdsBps;
   return {
     list,
+    insights: { hints: {}, unitPrices: {} },
     putBack: putBackFor(run, items, totals.estimatedTotal),
     run,
     items: items.map((i) => ({
@@ -188,7 +198,14 @@ async function loadList(run: runsRepo.RunWithStore): Promise<RunView['list']> {
 
 export async function getRunView(runId: string): Promise<RunView> {
   const run = await requireRun(runId);
-  return buildView(run, await cart.listItems(runId), await loadList(run));
+  const items = await cart.listItems(runId);
+  const view = buildView(run, items, await loadList(run));
+  // Hints are for shopping; a finished run's detail only needs unit prices.
+  const insights = await lineInsights(run.storeId, run.currency, items);
+  return {
+    ...view,
+    insights: run.status === 'active' ? insights : { ...insights, hints: {} },
+  };
 }
 
 /** Recomputes totals and alert state and saves them on the run row. */
@@ -346,13 +363,33 @@ async function rememberProduct(
   return product.id;
 }
 
+/** Reads the draft's pack size: undefined = leave alone, null = clear. Throws when unreadable. */
+function draftPackSize(draft: ItemDraft): PackSize | null | undefined {
+  if (draft.packSize === undefined) return undefined;
+  if (draft.packSize.trim() === '') return null;
+  const size = parsePackSize(draft.packSize);
+  if (!size) throw new AppError('sizeInvalid');
+  return size;
+}
+
+async function applyPackSize(productId: string | null, size: PackSize | null | undefined) {
+  if (!productId || size === undefined) return;
+  if (size) await requireFeature('priceHistory');
+  await productsRepo.updateProductSize(
+    productId,
+    size ? { sizeMilli: size.milli, sizeUnit: size.unit } : null,
+  );
+}
+
 export async function addItem(runId: string, draft: ItemDraft): Promise<MutationResult> {
   const line = draftToLine(draft);
   if (validateLine(line)) throw new AppError('itemInvalid');
+  const size = draftPackSize(draft);
   const db = getDatabase();
   const result = await withTransaction(db, async () => {
     const run = await requireActiveRun(runId);
     const productId = await rememberProduct(run, draft);
+    await applyPackSize(productId, size);
     await cart.insertItem({
       runId,
       productId,
@@ -373,6 +410,7 @@ export async function addItem(runId: string, draft: ItemDraft): Promise<Mutation
 export async function updateItem(itemId: string, draft: ItemDraft): Promise<MutationResult> {
   const line = draftToLine(draft);
   if (validateLine(line)) throw new AppError('itemInvalid');
+  const size = draftPackSize(draft);
   const db = getDatabase();
   const result = await withTransaction(db, async () => {
     const existing = await cart.getItem(itemId);
@@ -384,6 +422,7 @@ export async function updateItem(itemId: string, draft: ItemDraft): Promise<Muta
         ? { ...draft, productId: existing.productId }
         : draft;
     const productId = (await rememberProduct(run, linked)) ?? existing.productId;
+    await applyPackSize(productId, size);
     await cart.updateItem(itemId, {
       productId,
       name: draft.name?.trim() || null,

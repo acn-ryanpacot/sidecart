@@ -18,6 +18,8 @@ const bool = (name: string) => integer(name, { mode: 'boolean' });
 export const PRICING_MODES = ['each', 'weight'] as const;
 export const WEIGHT_UNITS = ['lb', 'kg', 'oz', 'g'] as const;
 export const RUN_STATUSES = ['active', 'completed', 'abandoned'] as const;
+/** Pack-size units for unit prices (F5): mass, volume, or a piece count. */
+export const SIZE_UNITS = ['g', 'kg', 'ml', 'l', 'oz', 'lb', 'pc'] as const;
 
 export const stores = sqliteTable('stores', {
   ...base(),
@@ -48,6 +50,9 @@ export const products = sqliteTable(
     brand: text('brand'),
     categoryId: text('category_id').references(() => categories.id),
     source: text('source', { enum: ['openfoodfacts', 'user'] }).notNull(),
+    /** Optional pack size in thousandths of sizeUnit (500 g → 500000), for unit prices (F5). */
+    sizeMilli: integer('size_milli'),
+    sizeUnit: text('size_unit', { enum: SIZE_UNITS }),
   },
   (t) => [index('products_name_idx').on(t.normalizedName)],
 );

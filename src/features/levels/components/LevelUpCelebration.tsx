@@ -125,7 +125,7 @@ export function LevelUpCelebration() {
                   <AppText variant="label">{t(`features.names.${f.id}`)}</AppText>
                   {!f.route ? (
                     <AppText variant="caption" muted>
-                      {t('celebrate.soon')}
+                      {f.usedAt ? t('features.usedAt.checkout') : t('celebrate.soon')}
                     </AppText>
                   ) : null}
                 </View>

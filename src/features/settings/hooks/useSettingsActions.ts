@@ -3,6 +3,12 @@ import { shareTextFile, pickTextFile } from '@/shared/lib/files';
 import { localDateKey } from '@/domain/time';
 import { deviceTimeZone, now } from '@/shared/lib/clock';
 
+import {
+  budgetNotificationSupported,
+  requestNotificationPermission,
+} from '@/features/run/services/runNotification';
+import { AppError } from '@/shared/lib/errors';
+
 import * as backupService from '../services/backupService';
 import { updateSettings } from '../services/settingsService';
 import * as storeService from '../services/storeService';
@@ -43,5 +49,11 @@ export function useSettingsActions() {
       return true;
     },
     resetAllData: backupService.resetAllData,
+    budgetNotificationSupported,
+    /** F8: asks for notification permission before turning the setting on. */
+    setBudgetNotification: async (on: boolean) => {
+      if (on && !(await requestNotificationPermission())) throw new AppError('permissionDenied');
+      await updateSettings({ budgetNotification: on });
+    },
   };
 }

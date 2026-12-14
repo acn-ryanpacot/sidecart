@@ -65,6 +65,10 @@ export default function StartRunScreen() {
     [storeId, budgetMinor],
   );
   const inflated = inflatedCheck.data === true;
+  const monthly = useAsyncData(
+    () => (budgetMinor > 0 ? actions.monthlyWarning(budgetMinor) : Promise.resolve(null)),
+    [budgetMinor],
+  );
 
   if (!ctx.data) {
     return (
@@ -197,6 +201,18 @@ export default function StartRunScreen() {
               />
             ))}
           </Row>
+        ) : null}
+        {monthly.data ? (
+          <Banner
+            testID="monthly-warning"
+            tone={monthly.data.remainingMinor > 0 ? 'gold' : 'red'}
+            icon="calendar"
+            message={
+              monthly.data.remainingMinor > 0
+                ? t('monthly.startWarning', { amount: money(monthly.data.remainingMinor) })
+                : t('monthly.startOver')
+            }
+          />
         ) : null}
         {inflated ? (
           <Banner tone="gold" icon="info" message={t('startRun.inflatedWarning')} />

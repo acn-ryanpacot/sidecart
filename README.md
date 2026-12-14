@@ -26,8 +26,18 @@ npm start          # Expo dev server; press "a" for Android
 npm run android    # start and open on a connected Android device/emulator
 ```
 
-The app uses only modules bundled in Expo Go (including the camera for barcode scanning), so you
-can also scan the QR code with Expo Go.
+Most of the app runs in Expo Go (scan the QR code). Two level 5 tools need a
+[development build](https://docs.expo.dev/develop/development-builds/introduction/) because they
+use native modules Expo Go doesn't include: **receipt scan** (`expo-text-extractor`, on-device ML
+Kit) and **switching the app icon** (`expo-alternate-app-icons`). In Expo Go they show "needs the
+installed app". Build one with:
+
+```bash
+npx eas-cli@latest build --platform android --profile development
+```
+
+The remaining-budget notification (Settings, Android) uses local notifications only. Test it on a
+development build; it hasn't been checked in Expo Go.
 
 **Web preview (for quick UI checks only):** expo-sqlite on web needs `SharedArrayBuffer`, which
 browsers only allow on cross-origin-isolated pages. Run `npm run web` (port 8081) and, in a second

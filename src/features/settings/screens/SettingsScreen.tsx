@@ -8,7 +8,7 @@ import type { WeightUnit } from '@/domain/lineItems';
 import { bpsToPercentString, parsePercentBps } from '@/domain/money';
 import { errorCode } from '@/shared/lib/errors';
 import { logger } from '@/shared/lib/logger';
-import { useSettings, type ThemePreference } from '@/shared/state/settingsStore';
+import { useSettings } from '@/shared/state/settingsStore';
 import { Tile } from '@/shared/ui/icons';
 import { AppText, Button, Card, Field, Row, Segmented, ToggleRow } from '@/shared/ui/primitives';
 import { Screen } from '@/shared/ui/Screen';
@@ -87,19 +87,12 @@ export default function SettingsScreen() {
           maxLength={3}
           error={currencyError}
         />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-          <Tile name="palette" color={colors.accent.pink} size={30} />
-          <AppText variant="label">{t('settings.theme')}</AppText>
-        </View>
-        <Segmented<ThemePreference>
-          accessibilityLabel={t('settings.theme')}
-          value={settings.theme}
-          onChange={(theme) => run(() => actions.updateSettings({ theme }))}
-          options={[
-            { value: 'system', label: t('settings.themeSystem') },
-            { value: 'light', label: t('settings.themeLight') },
-            { value: 'dark', label: t('settings.themeDark') },
-          ]}
+        <Button
+          testID="settings-appearance"
+          variant="secondary"
+          icon="palette"
+          label={t('appearance.title')}
+          onPress={() => router.push('/appearance')}
         />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <Tile name="scale" color={colors.accent.teal} size={30} />
@@ -115,6 +108,22 @@ export default function SettingsScreen() {
           label={t('settings.haptics')}
           value={settings.hapticsEnabled}
           onChange={(hapticsEnabled) => run(() => actions.updateSettings({ hapticsEnabled }))}
+        />
+        {actions.budgetNotificationSupported() ? (
+          <ToggleRow
+            testID="settings-budget-notification"
+            label={t('settings.budgetNotification')}
+            hint={t('settings.budgetNotificationHint')}
+            value={settings.budgetNotification}
+            onChange={(on) => run(() => actions.setBudgetNotification(on))}
+          />
+        ) : null}
+        <ToggleRow
+          testID="settings-keep-receipts"
+          label={t('settings.keepReceipts')}
+          hint={t('settings.keepReceiptsHint')}
+          value={settings.keepReceiptPhotos}
+          onChange={(keepReceiptPhotos) => run(() => actions.updateSettings({ keepReceiptPhotos }))}
         />
       </Card>
 

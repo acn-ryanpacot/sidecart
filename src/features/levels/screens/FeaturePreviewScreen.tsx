@@ -83,7 +83,13 @@ export default function FeaturePreviewScreen() {
         <AppText variant="label">{t(`features.sampleText.${feature.id}`)}</AppText>
       </View>
       {access.unlocked ? (
-        <Banner tone="green" icon="check" message={t('features.comingSoon')} />
+        <Banner
+          tone="green"
+          icon="check"
+          message={
+            feature.usedAt ? t(`features.usedAt.${feature.usedAt}`) : t('features.comingSoon')
+          }
+        />
       ) : (
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>

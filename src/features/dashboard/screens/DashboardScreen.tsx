@@ -8,6 +8,7 @@ import { LevelCard } from '@/features/levels/components/LevelCard';
 import { LevelUpCelebration } from '@/features/levels/components/LevelUpCelebration';
 import { SavingsTrendChart } from '@/features/levels/components/SavingsTrendChart';
 import { featureAccess, useEngagement } from '@/features/levels/hooks/useEngagement';
+import { MonthlyCard } from '@/features/spending/components/MonthlyCard';
 import { useMoney } from '@/shared/hooks/useMoney';
 import { errorCode } from '@/shared/lib/errors';
 import { useSettings } from '@/shared/state/settingsStore';
@@ -319,6 +320,13 @@ export default function DashboardScreen() {
             })}
           </AppText>
         </Pressable>
+      ) : null}
+
+      {engagement &&
+      featureAccess('monthlyBudget', engagement).unlocked &&
+      settings.monthlyBudgetMinor > 0 &&
+      !activeRun ? (
+        <MonthlyCard />
       ) : null}
 
       {engagement && engagement.series.length >= 2 && !activeRun ? (

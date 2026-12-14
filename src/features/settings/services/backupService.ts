@@ -4,6 +4,7 @@ import { toCsv } from '@/domain/text';
 import { lineTotalMinor } from '@/domain/lineItems';
 import { minorToInputString } from '@/domain/money';
 import { evaluateEngagement } from '@/features/levels/services/engagementService';
+import { deleteReceiptPhotos } from '@/features/receipt/services/receiptService';
 import { migrations } from '@/shared/db/migrations';
 import * as backupRepo from '@/shared/db/repositories/backupRepo';
 import { seedCategories } from '@/shared/db/repositories/categoriesRepo';
@@ -145,6 +146,7 @@ export async function buildCsv(): Promise<string> {
 /** Deletes everything and returns the app to first launch. */
 export async function resetAllData(): Promise<void> {
   await backupRepo.deleteAll();
+  deleteReceiptPhotos();
   await seedCategories();
   useSettingsStore.getState().replace(deviceDefaults());
   notifyDataChanged();
