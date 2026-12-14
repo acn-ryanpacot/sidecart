@@ -314,6 +314,11 @@ badges, levels, side quests and the monthly budget follow the person, not the ho
   `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` from `.env.local` (git-ignored) or EAS environment
   variables. Publishable keys, not the legacy anon key, which Supabase retires in 2027. Without
   them the account screen says sign-in isn't set up. Steps: `docs/setup-sync.md`.
+- **Build environments:** each profile in `eas.json` names its EAS environment
+  (`development`, `preview`, `production`), so cloud builds get the Supabase and Google values
+  set with `eas env:create`. Development builds read `.env.local` through the local dev server.
+- **Email templates:** a first-time sign-in sends Supabase's "Confirm sign up" email and later
+  ones send "Magic link or OTP", so `docs/setup-sync.md` has both show the code.
 - **Not verified yet:** nothing has run against a real Supabase project or Google account;
   sync logic is tested against an in-memory fake server with the same rules.
 

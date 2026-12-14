@@ -16,8 +16,12 @@ Expo (SDK 58) + React Native + TypeScript (strict). Android first; iOS later fro
 ## Setup
 
 ```bash
-npm install
+npm ci
 ```
+
+Setting up on a new laptop, or turning on sign-in and sync? Follow
+[docs/setup-new-laptop.md](docs/setup-new-laptop.md) start to finish; it links to
+[docs/setup-sync.md](docs/setup-sync.md) for Supabase and Google.
 
 ## Run
 
