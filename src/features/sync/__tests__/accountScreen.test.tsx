@@ -9,6 +9,7 @@ import {
   forgetAccount,
   loadSyncState,
   setSyncRemoteFactory,
+  syncNow,
 } from '@/features/sync/services/syncService';
 import { seedCategories } from '@/shared/db/repositories/categoriesRepo';
 import * as engagementRepo from '@/shared/db/repositories/engagementRepo';
@@ -87,8 +88,62 @@ afterAll(() => {
 it('is locked below level 6', async () => {
   await reachLevel(5);
   await renderScreen();
-  expect(await screen.findByTestId('feature-locked')).toBeTruthy();
+  expect(await screen.findByTestId('account-locked')).toBeTruthy();
   expect(screen.queryByTestId('account-email-input')).toBeNull();
+});
+
+it('lets someone with an invite code sign in below level 6', async () => {
+  await reachLevel(1);
+  await renderScreen();
+  await fireEvent.changeText(await screen.findByTestId('account-invite-code'), 'abcd2345');
+  await fireEvent.press(screen.getByTestId('account-invite-continue'));
+  expect(await screen.findByTestId('account-joining')).toHaveTextContent(/ABCD2345/);
+  expect(screen.getByTestId('account-email-input')).toBeTruthy();
+});
+
+describe('household', () => {
+  const signedIn = async () => {
+    await completeSignIn({ id: 'user-1', email: 'me@example.com' }, server.client('user-1'));
+    await syncNow();
+  };
+
+  it('lets the owner make an invite code', async () => {
+    await reachLevel(6);
+    await signedIn();
+    await renderScreen();
+    await fireEvent.press(await screen.findByTestId('household-invite-button'));
+    expect(await screen.findByTestId('household-invite-code')).toHaveTextContent(/^[A-Z0-9]{8}$/);
+  });
+
+  it('joins with a code, then can leave', async () => {
+    await server.client('owner').householdInfo();
+    const code = await server.client('owner').createInvite();
+    await signedIn();
+    await renderScreen();
+    await fireEvent.press(await screen.findByTestId('household-join-open'));
+    await fireEvent.changeText(screen.getByTestId('household-join-code'), code);
+    expect(screen.getByTestId('household-join-preview')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('household-join'));
+    expect(await screen.findByTestId('household-member-owner')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('household-leave'));
+    await fireEvent.press(await screen.findByTestId('household-leave-confirm'));
+    await waitFor(() => expect(screen.queryByTestId('household-member-owner')).toBeNull());
+    expect(server.members.get('user-1')?.role).toBe('owner');
+  });
+
+  it('asks before the owner removes someone', async () => {
+    await reachLevel(6);
+    await signedIn();
+    const code = await server.client('user-1').createInvite();
+    await server.client('partner').acceptInvite(code);
+    await syncNow();
+    await renderScreen();
+    await fireEvent.press(await screen.findByTestId('household-remove-partner'));
+    expect(server.members.get('partner')?.role).toBe('member');
+    await fireEvent.press(await screen.findByTestId('household-remove-confirm'));
+    await waitFor(() => expect(screen.queryByTestId('household-member-partner')).toBeNull());
+  });
 });
 
 it('says so when this build has no sign-in set up', async () => {

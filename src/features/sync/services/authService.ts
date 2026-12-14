@@ -7,7 +7,14 @@ import { AppError } from '@/shared/lib/errors';
 
 import { getSupabase, supabaseConfigured } from './supabaseClient';
 import { supabaseRemote } from './supabaseRemote';
-import { completeSignIn, forgetAccount, getAccount, setSyncRemoteFactory } from './syncService';
+import {
+  acceptInvite,
+  completeSignIn,
+  forgetAccount,
+  getAccount,
+  getPendingInvite,
+  setSyncRemoteFactory,
+} from './syncService';
 
 /**
  * Sign-in with an emailed code (or the link in the same email) or Google. Signing in
@@ -43,6 +50,17 @@ async function finishSignIn(user: User | null | undefined): Promise<void> {
   const client = requireClient();
   if (!user) throw new AppError('signInFailed');
   await completeSignIn({ id: user.id, email: user.email ?? null }, supabaseRemote(client));
+  const invite = await getPendingInvite();
+  if (invite) await acceptInvite(invite);
+}
+
+/**
+ * Signing in unlocks at level 6, except for someone joining a household with an invite:
+ * only the owner needs level 6 (decision A).
+ */
+async function requireSignInAllowed(): Promise<void> {
+  if (await getPendingInvite()) return;
+  await requireFeature('householdSync');
 }
 
 export function normalizeEmail(email: string): string {
@@ -50,7 +68,7 @@ export function normalizeEmail(email: string): string {
 }
 
 export async function sendEmailCode(email: string): Promise<void> {
-  await requireFeature('householdSync');
+  await requireSignInAllowed();
   const address = normalizeEmail(email);
   if (!EMAIL.test(address)) throw new AppError('emailInvalid');
   const client = requireClient();
@@ -92,7 +110,7 @@ export function googleSignInAvailable(): boolean {
 }
 
 export async function signInWithGoogle(): Promise<void> {
-  await requireFeature('householdSync');
+  await requireSignInAllowed();
   const client = requireClient();
   if (!googleSignInAvailable()) throw new AppError('needsInstalledApp');
   // Loaded only here: importing it without its native module throws.

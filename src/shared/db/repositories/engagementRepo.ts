@@ -4,6 +4,8 @@ import { now, stamps } from '../../lib/clock';
 import { getDatabase } from '../database';
 import { achievements, cartItems, categories, levelEvents, runs, savingsGoals } from '../schema';
 
+import { myRunsOnly } from './personFilter';
+
 /** Badges and level records are permanent: rows are only ever inserted. */
 export async function listAchievements(): Promise<{ badgeId: string; unlockedAt: number }[]> {
   return getDatabase()
@@ -64,7 +66,7 @@ export async function listCompletedFacts(): Promise<CompletedRunFact[]> {
       questCompleted: runs.questCompleted,
     })
     .from(runs)
-    .where(and(eq(runs.status, 'completed'), isNull(runs.deletedAt)))
+    .where(and(eq(runs.status, 'completed'), isNull(runs.deletedAt), await myRunsOnly()))
     .orderBy(asc(runs.completedAt), asc(runs.id));
   return rows.map((r) => ({
     ...r,
@@ -87,6 +89,7 @@ export async function countScannedItems(): Promise<number> {
         isNull(cartItems.deletedAt),
         eq(runs.status, 'completed'),
         isNull(runs.deletedAt),
+        await myRunsOnly(),
       ),
     );
   return rows[0]?.n ?? 0;
@@ -107,6 +110,7 @@ export async function previousActualAtStore(
         isNull(runs.deletedAt),
         isNotNull(runs.completedAt),
         lt(runs.completedAt, beforeCompletedAt),
+        await myRunsOnly(),
       ),
     )
     .orderBy(desc(runs.completedAt))
@@ -215,6 +219,7 @@ export async function creditedSince(since: number): Promise<{ total: number; run
         eq(runs.status, 'completed'),
         isNull(runs.deletedAt),
         sql`${runs.completedAt} > ${since}`,
+        await myRunsOnly(),
       ),
     );
   return { total: Number(rows[0]?.total ?? 0), runs: rows[0]?.n ?? 0 };

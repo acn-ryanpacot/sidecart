@@ -42,7 +42,7 @@ import { deviceTimeZone, now } from '@/shared/lib/clock';
 import { AppError } from '@/shared/lib/errors';
 import { notifyDataChanged } from '@/shared/state/dataStore';
 import { currentSettings } from '@/shared/state/settingsStore';
-import { getSyncValue } from '@/shared/db/repositories/syncStateRepo';
+import { getSyncValue, setSyncValue } from '@/shared/db/repositories/syncStateRepo';
 
 export interface ItemDraft {
   name: string | null;
@@ -177,6 +177,38 @@ async function requireActiveRun(runId: string): Promise<runsRepo.RunWithStore> {
 
 export async function getActiveRun(): Promise<runsRepo.RunWithStore | undefined> {
   return runsRepo.getActiveRun();
+}
+
+/** Household members' active runs this phone could join; none while it has its own. */
+export async function getJoinableRuns(): Promise<runsRepo.RunWithStore[]> {
+  if (await runsRepo.getActiveRun()) return [];
+  return runsRepo.listJoinableRuns();
+}
+
+/**
+ * Shops a household member's run together (Phase 4b-2). It becomes this phone's active
+ * run: items added here show on their phone within seconds, and either can finish it.
+ */
+export async function joinRun(runId: string): Promise<void> {
+  if (await runsRepo.getActiveRun()) throw new AppError('activeRunExists');
+  await requireActiveRun(runId);
+  await setSyncValue('joinedRunId', runId);
+  notifyDataChanged();
+}
+
+/** Stops shopping a joined run on this phone. The run carries on for the others. */
+export async function leaveJoinedRun(): Promise<void> {
+  await setSyncValue('joinedRunId', null);
+  notifyDataChanged();
+}
+
+/** True when this phone joined `runId` rather than starting it. */
+export async function isJoinedRun(runId: string): Promise<boolean> {
+  return (await getSyncValue('joinedRunId')) === runId;
+}
+
+async function clearJoined(runId: string): Promise<void> {
+  if (await isJoinedRun(runId)) await setSyncValue('joinedRunId', null);
 }
 
 async function loadList(run: runsRepo.RunWithStore): Promise<RunView['list']> {
@@ -524,6 +556,7 @@ export async function finishRun(
     // Badges, levels and goals are recorded with the run's completion time.
     await judgeQuest(runId);
     const engagement = await evaluateEngagement(at);
+    await clearJoined(runId);
     return {
       ...checkout,
       engagement,
@@ -540,6 +573,7 @@ export async function finishRun(
 export async function abandonRun(runId: string): Promise<void> {
   await requireActiveRun(runId);
   await runsRepo.updateRun(runId, { status: 'abandoned', completedAt: now() });
+  await clearJoined(runId);
   notifyDataChanged();
 }
 

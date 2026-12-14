@@ -3,15 +3,19 @@ import { and, eq, gte, isNull, lte } from 'drizzle-orm';
 import { getDatabase } from '../database';
 import { cartItems, runs, type CartItem } from '../schema';
 
+import { myRunsOnly } from './personFilter';
+
 /** Optional inclusive 'YYYY-MM-DD' bounds on a run's local date. */
 export interface LocalDateBounds {
   from?: string;
   to?: string;
 }
 
-function completedIn(bounds: LocalDateBounds) {
+/** This person's completed runs (decision B) within the bounds. */
+async function completedIn(bounds: LocalDateBounds) {
   return and(
     eq(runs.status, 'completed'),
+    await myRunsOnly(),
     isNull(runs.deletedAt),
     bounds.from ? gte(runs.localDate, bounds.from) : undefined,
     bounds.to ? lte(runs.localDate, bounds.to) : undefined,
@@ -47,7 +51,7 @@ export async function completedItems(bounds: LocalDateBounds = {}): Promise<Spen
     })
     .from(cartItems)
     .innerJoin(runs, eq(runs.id, cartItems.runId))
-    .where(and(completedIn(bounds), isNull(cartItems.deletedAt)));
+    .where(and(await completedIn(bounds), isNull(cartItems.deletedAt)));
 }
 
 export interface CompletedRunTotals {
@@ -77,5 +81,5 @@ export async function completedRuns(bounds: LocalDateBounds = {}): Promise<Compl
       completedAt: runs.completedAt,
     })
     .from(runs)
-    .where(completedIn(bounds));
+    .where(await completedIn(bounds));
 }

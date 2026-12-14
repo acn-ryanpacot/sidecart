@@ -1,6 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { useHousehold } from '@/features/sync/hooks/useAccount';
+import { findMember, memberName } from '@/features/sync/members';
 import { formatDate } from '@/shared/format';
 import { useMoney } from '@/shared/hooks/useMoney';
 import { useSettings } from '@/shared/state/settingsStore';
@@ -18,6 +20,8 @@ export interface RunRowData {
   budgetMinor: number;
   actualTotalMinor: number | null;
   savingsMinor: number | null;
+  /** Account that finished it; another member's runs say whose they are. */
+  completedBy?: string | null;
 }
 
 export function RunRow({ run, onPress }: { run: RunRowData; onPress: () => void }) {
@@ -25,6 +29,11 @@ export function RunRow({ run, onPress }: { run: RunRowData; onPress: () => void 
   const { colors } = useTheme();
   const { locale } = useSettings();
   const money = useMoney(run.currency);
+  const household = useHousehold();
+  const byOther =
+    household.shared && run.completedBy && run.completedBy !== household.me?.userId
+      ? (memberName(findMember(household.members, run.completedBy)) ?? t('household.someone'))
+      : null;
   const date = formatDate(run.startedAt, run.timeZone, locale);
   const savings = run.savingsMinor ?? 0;
   const abandoned = run.status === 'abandoned';
@@ -54,6 +63,11 @@ export function RunRow({ run, onPress }: { run: RunRowData; onPress: () => void 
       />
       <View style={{ flex: 1, gap: 2 }}>
         <AppText variant="label">{run.storeName}</AppText>
+        {byOther ? (
+          <AppText testID={`run-by-${run.id}`} variant="caption" muted>
+            {t('runRow.by', { name: byOther })}
+          </AppText>
+        ) : null}
         <AppText variant="caption" muted>
           {date} · {t('runRow.budget', { amount: money(run.budgetMinor) })}
         </AppText>

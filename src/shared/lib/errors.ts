@@ -26,6 +26,8 @@ export type AppErrorCode =
   | 'codeInvalid'
   | 'signInFailed'
   | 'signInCancelled'
+  | 'inviteInvalid'
+  | 'householdFailed'
   | 'unknown';
 
 export class AppError extends Error {

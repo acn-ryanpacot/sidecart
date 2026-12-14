@@ -1,10 +1,11 @@
-import { and, desc, eq, inArray, isNull, like, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, like, ne, or, sql, type SQL } from 'drizzle-orm';
 
 import { now, stamps } from '../../lib/clock';
 import { getDatabase } from '../database';
 import { runs, stores, type Run, type RunStatus } from '../schema';
 
-import { getDeviceId } from './syncStateRepo';
+import { myRunsOnly } from './personFilter';
+import { getDeviceId, getSyncValue } from './syncStateRepo';
 
 export interface NewRunInput {
   storeId: string;
@@ -52,6 +53,7 @@ export async function createRun(input: NewRunInput): Promise<Run> {
     note: null,
     deviceId: await getDeviceId(),
     completedBy: null,
+    startedBy: await getSyncValue('userId'),
   };
   await getDatabase().insert(runs).values(row);
   return { ...row, deletedAt: null };
@@ -67,7 +69,13 @@ export async function getRun(id: string): Promise<RunWithStore | undefined> {
   return flatten(rows)[0];
 }
 
+/**
+ * The run this phone is shopping: the one it started, or a household member's run it
+ * joined (Phase 4b-2). Either way it's the phone's one active run (E4).
+ */
 export async function getActiveRun(): Promise<RunWithStore | undefined> {
+  const joined = await getSyncValue('joinedRunId');
+  const mine = eq(runs.deviceId, await getDeviceId());
   const rows = await getDatabase()
     .select(runWithStore)
     .from(runs)
@@ -76,11 +84,29 @@ export async function getActiveRun(): Promise<RunWithStore | undefined> {
       and(
         eq(runs.status, 'active'),
         isNull(runs.deletedAt),
-        eq(runs.deviceId, await getDeviceId()),
+        joined ? or(mine, eq(runs.id, joined)) : mine,
       ),
     )
+    .orderBy(desc(runs.startedAt))
     .limit(1);
   return flatten(rows)[0];
+}
+
+/** Active runs other phones in the household started: ones this phone could join. */
+export async function listJoinableRuns(): Promise<RunWithStore[]> {
+  const rows = await getDatabase()
+    .select(runWithStore)
+    .from(runs)
+    .innerJoin(stores, eq(stores.id, runs.storeId))
+    .where(
+      and(
+        eq(runs.status, 'active'),
+        isNull(runs.deletedAt),
+        ne(runs.deviceId, await getDeviceId()),
+      ),
+    )
+    .orderBy(desc(runs.startedAt));
+  return flatten(rows);
 }
 
 export type RunPatch = Partial<
@@ -168,7 +194,14 @@ export async function listCompletedAtStore(
   const rows = await getDatabase()
     .select({ budgetMinor: runs.budgetMinor, actualTotalMinor: runs.actualTotalMinor })
     .from(runs)
-    .where(and(eq(runs.storeId, storeId), eq(runs.status, 'completed'), isNull(runs.deletedAt)))
+    .where(
+      and(
+        eq(runs.storeId, storeId),
+        eq(runs.status, 'completed'),
+        isNull(runs.deletedAt),
+        await myRunsOnly(),
+      ),
+    )
     .orderBy(desc(runs.completedAt))
     .limit(limit);
   return rows.map((r) => ({
@@ -188,6 +221,8 @@ export interface SavingsStats {
  * so it can't drift from the run rows.
  */
 export async function getSavingsStats(): Promise<SavingsStats> {
+  // This person's runs only (decision B); see personFilter.ts.
+  const me = await getSyncValue('personId');
   const rows = await getDatabase().all<{ lifetime: number; peak: number; n: number }>(sql`
     WITH r AS (
       SELECT credited_savings_minor AS c,
@@ -196,6 +231,7 @@ export async function getSavingsStats(): Promise<SavingsStats> {
              ) AS running
       FROM runs
       WHERE status = 'completed' AND deleted_at IS NULL
+        AND (${me} IS NULL OR completed_by IS NULL OR completed_by = ${me})
     )
     SELECT COALESCE(SUM(c), 0) AS lifetime,
            MAX(0, COALESCE(MAX(running), 0)) AS peak,
@@ -213,4 +249,13 @@ export async function getSavingsStats(): Promise<SavingsStats> {
     peakMinor: row?.peak ?? 0,
     completedCount: row?.n ?? 0,
   };
+}
+
+/** Credited savings of every completed run on the phone: the household's combined total. */
+export async function householdSavingsMinor(): Promise<number> {
+  const rows = await getDatabase()
+    .select({ total: sql<number>`COALESCE(SUM(${runs.creditedSavingsMinor}), 0)` })
+    .from(runs)
+    .where(and(eq(runs.status, 'completed'), isNull(runs.deletedAt)));
+  return Number(rows[0]?.total ?? 0);
 }

@@ -66,6 +66,8 @@ function onPhone(phone: TestDb): void {
 
 async function signIn(phone: TestDb, userId = USER) {
   onPhone(phone);
+  // The app's remote always speaks for whoever is signed in.
+  setSyncRemoteFactory(() => server.client(userId));
   return completeSignIn({ id: userId, email: `${userId}@example.com` }, server.client(userId));
 }
 

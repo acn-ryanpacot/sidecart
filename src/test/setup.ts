@@ -18,3 +18,15 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
   const { View } = require('react-native') as typeof import('react-native');
   return { __esModule: true, default: View };
 });
+
+// Supabase's session storage. Jest can't load expo-sqlite's native key-value store, and no
+// test talks to Supabase (sync tests use the fake server), so an in-memory map stands in.
+jest.mock('expo-sqlite/kv-store', () => {
+  const data = new Map<string, string>();
+  const store = {
+    getItem: async (key: string) => data.get(key) ?? null,
+    setItem: async (key: string, value: string) => void data.set(key, value),
+    removeItem: async (key: string) => void data.delete(key),
+  };
+  return { __esModule: true, default: store, Storage: store };
+});

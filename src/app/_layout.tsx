@@ -146,6 +146,7 @@ export default function RootLayout() {
         <Stack.Screen name="appearance" options={{ title: t('appearance.title') }} />
         <Stack.Screen name="account" options={{ title: t('account.title') }} />
         <Stack.Screen name="auth-callback" options={{ title: t('account.title') }} />
+        <Stack.Screen name="join" options={{ title: t('household.title') }} />
         <Stack.Screen name="settings/index" options={{ title: t('settings.title') }} />
         <Stack.Screen name="settings/stores" options={{ title: t('settings.stores') }} />
         <Stack.Screen

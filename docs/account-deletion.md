@@ -11,6 +11,11 @@ Your account and everything stored with it online (stores, products, prices, run
 goals, badges, levels and your monthly budget) are deleted right away. Nothing is kept.
 The data on your phone stays until you reset the app or uninstall it.
 
+If you own a household, it's deleted too, with everything shared in it, and its members each
+keep the copy on their own phones. If you're a member of someone else's household, what you
+shared stays in that household; your own account, goals, badges, levels and monthly budget
+are deleted.
+
 ## Without the app
 
 Email [support email address] from the address you signed in with and ask us to delete your

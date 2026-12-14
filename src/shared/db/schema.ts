@@ -100,6 +100,8 @@ export const runs = sqliteTable(
     deviceId: text('device_id'),
     /** Account that finished the run; null before sign-in (this phone's person). */
     completedBy: text('completed_by'),
+    /** Account that started the run, shown when others join it; null before sign-in. */
+    startedBy: text('started_by'),
   },
   (t) => [
     index('runs_status_completed_idx').on(t.status, t.completedAt),

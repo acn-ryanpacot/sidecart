@@ -15,7 +15,12 @@ import { AppText, Banner, Button, Card, Field, Pill, Row, Snackbar } from '@/sha
 import { Screen } from '@/shared/ui/Screen';
 import { spacing, type Tone, TOUCH, useTheme } from '@/shared/ui/theme';
 
+import { useHousehold } from '@/features/sync/hooks/useAccount';
+import { findMember, memberName } from '@/features/sync/members';
+import { useAsyncData } from '@/shared/hooks/useAsyncData';
+
 import { BudgetHeader } from '../components/BudgetHeader';
+import { isJoinedRun, leaveJoinedRun } from '../services/runService';
 import { CartRow } from '../components/CartRow';
 import { useCategories } from '../hooks/useCategories';
 import { useRun } from '../hooks/useRun';
@@ -47,6 +52,8 @@ export default function RunScreen() {
     setCoupon,
   } = useRun(runId);
   const money = useMoney(view?.run.currency);
+  const household = useHousehold();
+  const { data: joined } = useAsyncData(() => isJoinedRun(runId), [runId]);
   const [couponOpen, setCouponOpen] = useState(false);
   const [couponText, setCouponText] = useState('');
   const [couponError, setCouponError] = useState<string | null>(null);
@@ -311,6 +318,33 @@ export default function RunScreen() {
           currency={currency}
         />
       </View>
+      {joined ? (
+        <View
+          testID="run-together"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}
+        >
+          <Pill
+            tone="blue"
+            icon="heart"
+            label={
+              memberName(findMember(household.members, run.startedBy))
+                ? t('household.togetherWith', {
+                    name: memberName(findMember(household.members, run.startedBy)),
+                  })
+                : t('household.togetherYou')
+            }
+            style={{ flex: 1 }}
+          />
+          <Button
+            testID="leave-run"
+            variant="ghost"
+            label={t('household.leaveRun')}
+            onPress={() => {
+              void leaveJoinedRun().then(() => router.replace('/'));
+            }}
+          />
+        </View>
+      ) : null}
       {alert ? (
         <Banner
           key={alert.id}

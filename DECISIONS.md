@@ -294,8 +294,7 @@ badges, levels, side quests and the monthly budget follow the person, not the ho
 - **One active run per device:** `runs.device_id` (a random id per install, kept in
   `sync_state`, never synced). A run from another phone never blocks or shows as yours.
 - **Who finished a run (B):** `runs.completed_by` is the account id. Runs finished before the
-  first sign-in are given to that account. Level and badge maths still count every run on the
-  phone; it starts filtering by person in 4b-2, when other people's runs can arrive.
+  first sign-in are given to that account. Level and badge maths filter by person from 4b-2.
 - **Sign-in:** email code (Supabase OTP; the same email has a link that opens
   `sidecart://auth-callback`) or native Google sign-in
   (`@react-native-google-signin/google-signin` + `signInWithIdToken`), which needs an installed
@@ -317,6 +316,57 @@ badges, levels, side quests and the monthly budget follow the person, not the ho
   them the account screen says sign-in isn't set up. Steps: `docs/setup-sync.md`.
 - **Not verified yet:** nothing has run against a real Supabase project or Google account;
   sync logic is tested against an in-memory fake server with the same rules.
+
+## Phase 4b-2: households and shopping a run together (2026-12-15)
+
+- **Invites:** only the household owner, at level 6, can make an invite (decision A). A code is
+  8 characters without look-alikes (no I, O, 0 or 1), works once and expires after 7 days; an
+  owner can have at most 10 open. The invite screen shows the code and a share button. The
+  shared link (`sidecart://join?code=…`) opens the app on the account screen, but many chat
+  apps don't make custom-scheme links tappable, so typing the code is the main path. A web
+  link that opens the app needs a website, so it waits for release.
+- **Joining below level 6:** someone with a code can sign in at any level. On the locked
+  account screen they type the code; it's kept on the phone, shown while they sign in, and
+  used straight after sign-in.
+- **One household per person.** Joining moves your shared data (stores, products, prices,
+  runs, lists) from your household of one into the new household, after first sending any
+  unsynced changes, and deletes the old one. You can't join if your current household has
+  other people in it, or if you're already in one as a member: leave first.
+- **Leaving and removing:** a member can leave; the owner can remove a member, after a
+  confirm in both cases. The owner can't leave; deleting the account deletes the household
+  for everyone (already in 4b-1's `delete_my_account()`). Someone who leaves or is removed
+  keeps the copy on their phone. Their next sync puts them in a new household of one and
+  uploads that copy to it, so it's still on their other phones. What they add afterwards no
+  longer reaches the old household, and the old household keeps what was already shared.
+- **Changing household on another phone:** the server's household is read before every sync.
+  If it changed, the phone restarts its pull from the beginning. Only the phone of a person
+  who's now alone in a new household uploads everything; a phone of someone who joined
+  doesn't, because the server already moved their rows.
+- **Levels per person (B):** level, streak, badge, goal, side-quest and "beat last time"
+  maths count only runs the person finished (`completed_by`), plus runs with no one recorded
+  (finished before any sign-in). The dashboard keeps showing your own total, with "Household
+  total" under it once there's more than one member. History shows every run; one someone
+  else finished says "Ana's run". Names are the part of the email before the @, because the
+  app has no profile names.
+- **Members list:** the server's member list (with emails) is cached on the phone so the
+  names show offline. Only members of the household can read it.
+- **Shopping a run together:** a run started on another household phone appears on the
+  dashboard as "Join this run". Joining makes it this phone's active run (the run's id is
+  kept in `sync_state`, never synced), so the one-active-run-per-device rule still holds:
+  you can't join while shopping your own, or start one while in a joined run. Either phone
+  can add, edit or remove items, or finish the run; finishing records who finished it, and the
+  run ends on every phone. **Stop shopping this run** leaves it to the others. A new
+  `runs.started_by` column (migration 0005) records who started it, for the "started by"
+  label.
+- **Live updates:** when the household has more than one member, the phone listens to
+  Supabase Realtime for changes in its household and syncs 250 ms after one arrives. Local
+  changes go up 400 ms after the last edit instead of 15 s. A sync asked for while one is
+  running runs again right after, so nothing waits for the 5-minute timer. Realtime is turned
+  on for `sync_rows` by the second migration. Target: the other phone shows a change within
+  2 seconds.
+- **Not verified yet:** none of this has run against a real Supabase project, and the
+  2-second target needs two phones. The household rules are checked in `npm run test:server`
+  and the app side against the in-memory fake server.
 
 ## Not in Phase 1
 

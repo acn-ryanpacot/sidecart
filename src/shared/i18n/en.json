@@ -50,7 +50,9 @@
     "emailInvalid": "Enter a valid email address.",
     "codeInvalid": "That code didn't work. Check it, or send a new one.",
     "signInFailed": "Couldn't sign you in. Please try again.",
-    "signInCancelled": "Sign-in was cancelled."
+    "signInCancelled": "Sign-in was cancelled.",
+    "inviteInvalid": "That invite code didn't work. It may have expired or been used. Ask for a new one. If you're in a household with other people, leave it first.",
+    "householdFailed": "Couldn't change the household. Check your connection and try again."
   },
   "money": {
     "empty": "Enter an amount.",
@@ -109,7 +111,11 @@
     "best": "Best {{best}}",
     "goalTitle": "Savings goal",
     "goalProgress": "{{saved}} of {{target}}",
-    "goalA11y": "Savings goal {{name}}: {{saved}} of {{target}}"
+    "goalA11y": "Savings goal {{name}}: {{saved}} of {{target}}",
+    "householdSaved": "Household total: {{amount}}",
+    "joinTitle": "Shopping at {{store}}",
+    "joinBy": "{{name}} started this run. Join to add items together.",
+    "join": "Join the run"
   },
   "runRow": {
     "budget": "Budget {{amount}}",
@@ -117,7 +123,8 @@
     "saved": "Saved {{amount}}",
     "over": "Over by {{amount}}",
     "abandoned": "Cancelled",
-    "a11y": "{{store}}, {{date}}, budget {{budget}}, spent {{spent}}, {{result}}"
+    "a11y": "{{store}}, {{date}}, budget {{budget}}, spent {{spent}}, {{result}}",
+    "by": "{{name}}'s run"
   },
   "startRun": {
     "title": "New run",
@@ -729,5 +736,41 @@
     "deleteBody": "This deletes your account and everything SideCart stored for it online. This phone keeps its own copy. This can't be undone.",
     "deleteConfirm": "Delete account for good",
     "deleteKeep": "Keep my account"
+  },
+  "household": {
+    "title": "Household",
+    "alone": "Just you for now. Invite the people you shop with: you'll share stores, prices, runs and lists, and can shop a run together.",
+    "someone": "A household member",
+    "owner": "Owner",
+    "you": "You",
+    "remove": "Remove",
+    "removeBody": "Remove {{name}} from the household? They keep their copy on their phone; what they added stays with the household.",
+    "removeConfirm": "Remove from household",
+    "invite": "Invite someone",
+    "inviteCode": "Invite code",
+    "inviteRules": "Works once and expires in 7 days. They need SideCart; no level needed to join.",
+    "share": "Share invite",
+    "shareMessage": "Join my SideCart household! Open SideCart, go to Settings → Account and sync, and enter the code {{code}}. Or open this link on your phone: {{link}}",
+    "leave": "Leave household",
+    "leaveBody": "Leave this household? You keep everything on this phone. What you added stays with the household.",
+    "leaveConfirm": "Leave household",
+    "haveCode": "Have an invite code?",
+    "code": "Invite code",
+    "join": "Join household",
+    "joinPreview": "Joining shares {{runs}}, {{stores}} and {{lists}} from this phone with the household.",
+    "runs_one": "{{count}} run",
+    "runs_other": "{{count}} runs",
+    "stores_one": "{{count}} store",
+    "stores_other": "{{count}} stores",
+    "lists_one": "{{count}} list",
+    "lists_other": "{{count}} lists",
+    "invitedTitle": "Invited to a household?",
+    "invitedBody": "Enter the code you were sent. Joining someone's household doesn't need a level.",
+    "continue": "Continue",
+    "joiningWith": "Joining a household with code {{code}}",
+    "notJoining": "I'm not joining a household",
+    "togetherWith": "Shopping together · started by {{name}}",
+    "togetherYou": "Shopping together",
+    "leaveRun": "Stop shopping this run"
   }
 }

@@ -9,6 +9,9 @@ import { join } from 'node:path';
 const db = new PGlite();
 const A = '11111111-1111-1111-1111-111111111111';
 const B = '22222222-2222-2222-2222-222222222222';
+const C = '33333333-3333-3333-3333-333333333333';
+const D = '44444444-4444-4444-4444-444444444444';
+const E = '55555555-5555-5555-5555-555555555555';
 await db.exec(`
   create role anon nologin; create role authenticated nologin;
   create schema auth;
@@ -16,7 +19,9 @@ await db.exec(`
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to authenticated, anon;
   grant execute on function auth.uid() to authenticated, anon;
-  insert into auth.users values ('${A}', 'a@example.com'), ('${B}', 'b@example.com');
+  create publication supabase_realtime;
+  insert into auth.users values ('${A}', 'a@example.com'), ('${B}', 'b@example.com'),
+    ('${C}', 'c@example.com'), ('${D}', 'd@example.com'), ('${E}', 'e@example.com');
 `);
 const dir = join(import.meta.dirname, '..', 'migrations');
 for (const f of readdirSync(dir).filter((n) => n.endsWith('.sql')).sort()) {
@@ -78,5 +83,55 @@ const left = (await db.query('select table_name, scope_id from public.sync_rows'
 check('account deletion removes A rows and household, keeps B', left.length === 1 && left[0].scope_id === B, JSON.stringify(left));
 check('A user removed', (await db.query(`select 1 from auth.users where id='${A}'`)).rows.length === 0);
 check('A household removed', (await db.query(`select 1 from public.households where id='${hA}'`)).rows.length === 0);
+
+// --- Households (Phase 4b-2) ---
+const one = async (uid, q, params) => (await as(uid, q, params))[0];
+const [{ ensure_household: hC }] = await as(C, 'select public.ensure_household()');
+const [{ ensure_household: hD }] = await as(D, 'select public.ensure_household()');
+await push(C, [{ scope: 'household', scope_id: hC, table_name: 'stores', id: 'c-store', data: { id: 'c-store', name: 'SM' }, deleted: false }]);
+await push(D, [{ scope: 'household', scope_id: hD, table_name: 'stores', id: 'd-store', data: { id: 'd-store', name: 'Puregold' }, deleted: false }]);
+await push(D, [{ scope: 'user', scope_id: D, table_name: 'savings_goals', id: 'd-goal', data: { id: 'd-goal' }, deleted: false }]);
+
+const code = (await one(C, 'select public.create_invite() as code')).code;
+check('owner gets an 8-character invite code', /^[A-HJ-NP-Z2-9]{8}$/.test(code), code);
+check('invites are not readable directly', (await as(D, 'select * from public.household_invites')).length === 0);
+check('a wrong code is refused', !!(await fails(D, `select public.accept_invite('ZZZZZZZZ')`)));
+const joined = (await one(D, 'select public.accept_invite($1) as h', [code.toLowerCase()])).h;
+check('joining returns the owner household', joined === hC);
+check('the joiner old household is gone', (await db.query('select 1 from public.households where id = $1', [hD])).rows.length === 0);
+const cSees = (await pull(C)).map((r) => r.id).sort();
+check('owner now sees the joiner shared rows but not their personal ones', JSON.stringify(cSees) === JSON.stringify(['c-store', 'd-store']), JSON.stringify(cSees));
+const dSees = (await pull(D)).map((r) => r.id).sort();
+check('joiner sees household rows and their own personal rows', JSON.stringify(dSees) === JSON.stringify(['c-store', 'd-goal', 'd-store']), JSON.stringify(dSees));
+check('a used code is refused', !!(await fails(E, 'select public.accept_invite($1)', [code])));
+const info = await as(D, 'select email, role from public.household_info()');
+check('members are listed with emails', info.length === 2 && info[0].email === 'c@example.com' && info[0].role === 'owner', JSON.stringify(info));
+check('members cannot invite', !!(await fails(D, 'select public.create_invite()')));
+check('members cannot remove anyone', !!(await fails(D, `select public.remove_member('${C}')`)));
+check('the owner cannot leave', !!(await fails(C, 'select public.leave_household()')));
+await push(D, [{ scope: 'household', scope_id: hC, table_name: 'cart_items', id: 'd-item', data: { id: 'd-item' }, deleted: false }]);
+check('members write to the household', (await pull(C)).some((r) => r.id === 'd-item'));
+
+// E owns a household with C's invite pending; E can't join while it has other members.
+const [{ ensure_household: hE }] = await as(E, 'select public.ensure_household()');
+const code2 = (await one(C, 'select public.create_invite() as code')).code;
+const expired = (await one(C, 'select public.create_invite() as code')).code;
+await db.query(`update public.household_invites set expires_at = now() - interval '1 minute' where code = $1`, [expired]);
+check('an expired code is refused', !!(await fails(E, 'select public.accept_invite($1)', [expired])));
+check('cannot join the household you are in', !!(await fails(D, 'select public.accept_invite($1)', [code2])));
+
+await as(C, `select public.remove_member('${D}')`);
+check('a removed member loses access to household rows', (await pull(D)).every((r) => r.id === 'd-goal'));
+const [{ ensure_household: hD2 }] = await as(D, 'select public.ensure_household()');
+check('a removed member gets a new household of their own', hD2 !== hC && hD2 !== hD);
+check('the household keeps what the member added', (await pull(C)).some((r) => r.id === 'd-item'));
+
+const code3 = (await one(C, 'select public.create_invite() as code')).code;
+await as(E, 'select public.accept_invite($1)', [code3]);
+await as(E, 'select public.leave_household()');
+check('a member can leave', (await as(E, 'select * from public.my_membership()')).length === 0);
+check('no household left behind for E', (await db.query('select 1 from public.households where id = $1', [hE])).rows.length === 0);
+const pub = await db.query(`select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'sync_rows'`);
+check('sync_rows is published for live updates', pub.rows.length === 1);
 console.log(`${ok} passed, ${bad} failed`);
 process.exit(bad ? 1 : 0);

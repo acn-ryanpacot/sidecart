@@ -8,7 +8,10 @@ import { LevelCard } from '@/features/levels/components/LevelCard';
 import { LevelUpCelebration } from '@/features/levels/components/LevelUpCelebration';
 import { SavingsTrendChart } from '@/features/levels/components/SavingsTrendChart';
 import { featureAccess, useEngagement } from '@/features/levels/hooks/useEngagement';
+import { joinRun } from '@/features/run/services/runService';
 import { MonthlyCard } from '@/features/spending/components/MonthlyCard';
+import { useHousehold } from '@/features/sync/hooks/useAccount';
+import { findMember, memberName } from '@/features/sync/members';
 import { useMoney } from '@/shared/hooks/useMoney';
 import { errorCode } from '@/shared/lib/errors';
 import { useSettings } from '@/shared/state/settingsStore';
@@ -27,6 +30,7 @@ export default function DashboardScreen() {
   const money = useMoney();
   const { data, error, loading, reload } = useDashboard();
   const engagement = useEngagement().data;
+  const household = useHousehold();
 
   if (!settings.onboarded) return <Redirect href="/onboarding" />;
 
@@ -85,7 +89,13 @@ export default function DashboardScreen() {
     );
   }
 
-  const { activeRun, lifetimeMinor, peakMinor, recentRuns, completedCount } = data;
+  const { activeRun, lifetimeMinor, peakMinor, recentRuns, completedCount, joinableRuns } = data;
+  const joinable = joinableRuns[0];
+  const join = (runId: string) => {
+    joinRun(runId)
+      .then(() => router.push({ pathname: '/run/[runId]', params: { runId } }))
+      .catch(() => reload());
+  };
   const firstLaunch = completedCount === 0 && !activeRun;
   const negative = lifetimeMinor < 0;
 
@@ -137,11 +147,39 @@ export default function DashboardScreen() {
               {money(lifetimeMinor)}
             </AppText>
           </View>
-          <AppText variant="caption" color={colors.heroMuted}>
-            {t('app.tagline')}
+          <AppText testID="household-saved" variant="caption" color={colors.heroMuted}>
+            {household.shared
+              ? t('dashboard.householdSaved', { amount: money(data.householdSavingsMinor) })
+              : t('app.tagline')}
           </AppText>
         </View>
       </Hero>
+
+      {joinable ? (
+        <Card>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+            <Tile name="cart" color={colors.accent.blue} size={40} />
+            <View style={{ flex: 1 }}>
+              <AppText variant="heading">
+                {t('dashboard.joinTitle', { store: joinable.storeName })}
+              </AppText>
+              <AppText variant="caption" muted>
+                {t('dashboard.joinBy', {
+                  name:
+                    memberName(findMember(household.members, joinable.startedBy)) ??
+                    t('household.someone'),
+                })}
+              </AppText>
+            </View>
+          </View>
+          <Button
+            testID="join-run"
+            icon="cart"
+            label={t('dashboard.join')}
+            onPress={() => join(joinable.id)}
+          />
+        </Card>
+      ) : null}
 
       {activeRun ? (
         <Pressable

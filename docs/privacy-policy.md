@@ -30,8 +30,11 @@ If you sign in, the app stores the following with our service provider
   (theme, icon, alerts and similar).
 
 This data is used only to run the sync feature. It is not sold, shared with advertisers or
-used for advertising. It is sent over encrypted connections. Only you (and, once household
-sharing is available, members of your household) can read it.
+used for advertising. It is sent over encrypted connections. Only you can read it, plus, if
+you join or create a household, the other members of that household. They see your email
+address and the shared data (stores, products, prices, trips and lists), but not your savings
+goals, badges, levels or monthly budget. If you leave a household, the others keep what was
+already shared.
 
 ## Deleting your data
 

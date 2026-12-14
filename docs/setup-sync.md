@@ -11,9 +11,11 @@ Expo account used for EAS builds.
 
 1. In Supabase, create a project. Pick the **Southeast Asia (Singapore)** region; it's the
    closest to the Philippines. Save the database password somewhere safe.
-2. Open **SQL Editor**, paste the whole of
-   [`supabase/migrations/20261214000000_sync.sql`](../supabase/migrations/20261214000000_sync.sql)
-   and run it. (Or with the Supabase CLI: `npx supabase link --project-ref <ref>` then
+2. Open **SQL Editor** and run each file in
+   [`supabase/migrations`](../supabase/migrations), oldest first:
+   [`20261214000000_sync.sql`](../supabase/migrations/20261214000000_sync.sql), then
+   [`20261215000000_households.sql`](../supabase/migrations/20261215000000_households.sql)
+   (households, invites, and live updates through Realtime). (Or with the Supabase CLI: `npx supabase link --project-ref <ref>` then
    `npx supabase db push`.)
 3. Open **Project Settings → API Keys** and copy the **Project URL** and the
    **publishable key** (starts with `sb_publishable_`). Don't use the secret key in the app.
@@ -78,7 +80,12 @@ environments.
    **Settings → Account and sync** and sign in with your email.
 2. On a second phone, sign in with the same email. Your stores, runs and lists should appear
    within a few seconds; **Sync now** forces it.
-3. `npm run test:server` checks the database rules against an in-memory Postgres; run it after
+3. **Household and shopping together:** on phone A (level 6) open **Account and sync →
+   Invite someone** and share the code. On phone B, signed in with another email, enter it
+   under **Have an invite code?** (or on the locked account screen, below level 6). Start a
+   run on A; B's dashboard offers **Join this run**. Items added on either phone should show
+   on the other within about 2 seconds.
+4. `npm run test:server` checks the database rules against an in-memory Postgres; run it after
    changing anything in `supabase/migrations`.
 
 ## Before release

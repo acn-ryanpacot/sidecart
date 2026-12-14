@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import type { PullCursor, PushRow, RemoteRow, SyncRemote } from './syncRemote';
+import type { HouseholdInfo, PullCursor, PushRow, RemoteRow, SyncRemote } from './syncRemote';
 import type { SyncScope } from './syncTables';
 
 /** SyncRemote over the RPC functions in supabase/migrations. */
@@ -16,12 +16,56 @@ interface PulledRow {
   rev: number | string;
 }
 
+interface MemberRow {
+  household_id: string;
+  user_id: string;
+  email: string | null;
+  role: 'owner' | 'member';
+  joined_at: string;
+}
+
 export function supabaseRemote(client: SupabaseClient): SyncRemote {
+  const call = async <T>(fn: string, args?: Record<string, unknown>): Promise<T> => {
+    const { data, error } = await client.rpc(fn, args);
+    if (error) throw error;
+    return data as T;
+  };
   return {
-    async ensureHousehold() {
-      const { data, error } = await client.rpc('ensure_household');
-      if (error) throw error;
-      return data as string;
+    ensureHousehold: () => call<string>('ensure_household'),
+    async householdInfo(): Promise<HouseholdInfo> {
+      const householdId = await call<string>('ensure_household');
+      const rows = (await call<MemberRow[] | null>('household_info')) ?? [];
+      return {
+        householdId,
+        members: rows.map((r) => ({
+          userId: r.user_id,
+          email: r.email,
+          role: r.role,
+          joinedAt: Date.parse(r.joined_at),
+        })),
+      };
+    },
+    createInvite: () => call<string>('create_invite'),
+    acceptInvite: (code: string) => call<string>('accept_invite', { p_code: code }),
+    leaveHousehold: () => call<void>('leave_household'),
+    removeMember: (userId: string) => call<void>('remove_member', { p_user: userId }),
+    subscribe(householdId: string, onChange: () => void) {
+      const channel = client
+        .channel(`household-${householdId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'sync_rows',
+            filter: `scope_id=eq.${householdId}`,
+          },
+          () => onChange(),
+        )
+        .subscribe();
+      return () => {
+        void client.removeChannel(channel);
+      };
     },
     async push(rows: PushRow[]) {
       for (let i = 0; i < rows.length; i += PUSH_CHUNK) {

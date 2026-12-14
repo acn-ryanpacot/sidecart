@@ -2,27 +2,89 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { FeatureGate } from '@/features/levels/components/FeatureGate';
+import { useFeatureAccess } from '@/features/levels/hooks/useEngagement';
+import { useAsyncData } from '@/shared/hooks/useAsyncData';
+import { useMoney } from '@/shared/hooks/useMoney';
 import { errorCode } from '@/shared/lib/errors';
 import { haptics } from '@/shared/lib/haptics';
 import { useSettings } from '@/shared/state/settingsStore';
-import { Tile } from '@/shared/ui/icons';
+import { LevelShield, Tile } from '@/shared/ui/icons';
 import { AppText, Banner, Button, Card, Field, Pill } from '@/shared/ui/primitives';
 import { Screen } from '@/shared/ui/Screen';
 import { spacing, useTheme } from '@/shared/ui/theme';
 
-import { accountActions, usePendingChanges, useSyncStatus } from '../hooks/useAccount';
+import { HouseholdCard } from '../components/HouseholdCard';
+import {
+  accountActions,
+  householdActions,
+  usePendingChanges,
+  useSyncStatus,
+} from '../hooks/useAccount';
 
-/** Level 6: sign in to back up and sync across your phones (Phase 4b-1). */
+/**
+ * Level 6: sign in to sync across your phones and share with a household (Phase 4b).
+ * Signed in, the screen stays open whatever the level: signing out and deleting the
+ * account must always be reachable. Below level 6, someone with an invite code can still
+ * sign in to join a household (decision A: only the owner needs level 6).
+ */
 export default function AccountScreen() {
   const { account } = useSyncStatus();
-  // Signed in, the account screen stays open whatever the level: signing out and
-  // deleting the account must always be reachable.
+  const access = useFeatureAccess('householdSync');
+  const { data: pending } = useAsyncData(() => householdActions.getPendingInvite(), []);
+  const [invite, setInvite] = useState<string | null>(null);
   if (account) return <SignedIn />;
+  const code = invite ?? pending ?? null;
+  if (!access || pending === undefined) return <Screen>{null}</Screen>;
+  if (!access.unlocked && !code) return <Locked onInvite={setInvite} />;
+  return <SignedOut invite={code} onCancelInvite={() => setInvite('')} />;
+}
+
+function Locked({ onInvite }: { onInvite: (code: string) => void }) {
+  const { t } = useTranslation();
+  const money = useMoney();
+  const access = useFeatureAccess('householdSync');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
   return (
-    <FeatureGate feature="householdSync">
-      <SignedOut />
-    </FeatureGate>
+    <Screen testID="account-locked">
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <LevelShield level={access?.level ?? 6} size={44} tone="locked" />
+          <AppText variant="heading" style={{ flex: 1 }}>
+            {t('errors.featureLocked')}
+          </AppText>
+        </View>
+        <AppText muted>{t('features.toGo', { amount: money(access?.toGoMinor ?? 0) })}</AppText>
+      </Card>
+      <Card>
+        <AppText variant="label">{t('household.invitedTitle')}</AppText>
+        <AppText variant="caption" muted>
+          {t('household.invitedBody')}
+        </AppText>
+        <Field
+          testID="account-invite-code"
+          label={t('household.code')}
+          value={code}
+          onChangeText={setCode}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={12}
+        />
+        <Button
+          testID="account-invite-continue"
+          label={t('household.continue')}
+          loading={busy}
+          disabled={code.trim().length < 8}
+          onPress={() => {
+            setBusy(true);
+            void householdActions
+              .setPendingInvite(code)
+              .then(() => onInvite(code.trim().toUpperCase()))
+              .finally(() => setBusy(false));
+          }}
+        />
+      </Card>
+    </Screen>
   );
 }
 
@@ -105,6 +167,8 @@ function SignedIn() {
         />
       </Card>
 
+      <HouseholdCard />
+
       <AppText muted>{t('account.whatSyncs')}</AppText>
 
       {error ? <Banner testID="account-error" tone="red" icon="info" message={error} /> : null}
@@ -157,7 +221,13 @@ function SignedIn() {
   );
 }
 
-function SignedOut() {
+function SignedOut({
+  invite,
+  onCancelInvite,
+}: {
+  invite: string | null;
+  onCancelInvite: () => void;
+}) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [email, setEmail] = useState('');
@@ -194,6 +264,23 @@ function SignedOut() {
           </AppText>
         </View>
         <AppText>{t('account.intro')}</AppText>
+        {invite ? (
+          <View style={{ gap: spacing.xs }}>
+            <Pill
+              testID="account-joining"
+              tone="gold"
+              icon="crown"
+              label={t('household.joiningWith', { code: invite })}
+            />
+            <Button
+              variant="ghost"
+              label={t('household.notJoining')}
+              onPress={() => {
+                void householdActions.setPendingInvite(null).then(onCancelInvite);
+              }}
+            />
+          </View>
+        ) : null}
         <AppText variant="caption" muted>
           {t('account.localStays')}
         </AppText>

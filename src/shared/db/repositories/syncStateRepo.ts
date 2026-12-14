@@ -120,11 +120,14 @@ export async function enqueueAll(tables: readonly string[]): Promise<void> {
   }
 }
 
-/** Forgets the account, cursor and queue. The device id stays. */
+/**
+ * Forgets the account, cursor and queue. The device id stays, and so does `personId`: the
+ * last account signed in here, whose runs still count as this person's after signing out.
+ */
 export async function clearSyncBookkeeping(): Promise<void> {
   const db = getDatabase();
   await db.delete(syncOutbox);
-  await db.run(sql`DELETE FROM sync_state WHERE key NOT IN ('deviceId', 'applying')`);
+  await db.run(sql`DELETE FROM sync_state WHERE key NOT IN ('deviceId', 'applying', 'personId')`);
   await setApplying(false);
 }
 
