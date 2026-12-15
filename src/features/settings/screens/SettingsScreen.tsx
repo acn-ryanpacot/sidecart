@@ -127,6 +127,15 @@ export default function SettingsScreen() {
             onChange={(on) => run(() => actions.setBudgetNotification(on))}
           />
         ) : null}
+        {actions.levelNotificationSupported() ? (
+          <ToggleRow
+            testID="settings-level-notification"
+            label={t('settings.levelNotification')}
+            hint={t('settings.levelNotificationHint')}
+            value={settings.levelUpNotification}
+            onChange={(on) => run(() => actions.setLevelUpNotification(on))}
+          />
+        ) : null}
         <ToggleRow
           testID="settings-keep-receipts"
           label={t('settings.keepReceipts')}

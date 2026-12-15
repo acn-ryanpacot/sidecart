@@ -24,6 +24,7 @@ import {
   type FeatureId,
 } from '../levels.config';
 import { levelStanding, type LevelStanding } from '../thresholds';
+import { notifyLevelUpIfAway } from './levelNotification';
 
 /**
  * Levels, streaks, badges, goals and side quests, all derived from run rows.
@@ -178,6 +179,7 @@ export async function evaluateEngagement(at: number = now()): Promise<Engagement
     await engagementRepo.insertLevelEvent(level, at);
     newLevels.push(level);
   }
+  await notifyLevelUpIfAway(newLevels);
 
   let goalReached: EngagementUpdate['goalReached'] = null;
   const goal = await loadGoal();

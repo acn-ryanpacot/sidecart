@@ -31,7 +31,7 @@ function IconButton({
   disabled,
   testID,
 }: {
-  icon: 'plus' | 'minus' | 'trash';
+  icon: 'plus' | 'minus' | 'trash' | 'up' | 'down';
   label: string;
   onPress: () => void;
   disabled?: boolean;
@@ -70,6 +70,7 @@ function ListDetail() {
   const actions = useListActions();
   const [newItem, setNewItem] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [reordering, setReordering] = useState(false);
 
   const run = (p: Promise<unknown>) =>
     p.catch((e: unknown) => {
@@ -177,6 +178,15 @@ function ListDetail() {
           label={t('lists.add')}
           onPress={() => void add()}
         />
+        {list.items.length > 1 ? (
+          <Button
+            testID="list-reorder"
+            variant="ghost"
+            icon={reordering ? 'check' : 'list'}
+            label={reordering ? t('lists.reorderDone') : t('lists.reorder')}
+            onPress={() => setReordering((r) => !r)}
+          />
+        ) : null}
         {list.items.map((item, i) => (
           <View key={item.id} style={{ gap: spacing.xs }}>
             {i > 0 ? <Divider /> : null}
@@ -197,23 +207,44 @@ function ListDetail() {
                       : t('lists.noPrice')}
                 </AppText>
               </View>
-              <IconButton
-                icon="minus"
-                label={t('lists.decrease', { name: item.name })}
-                disabled={item.quantity <= 1}
-                onPress={() => void run(actions.setQuantity(item.id, item.quantity - 1))}
-              />
-              <IconButton
-                icon="plus"
-                label={t('lists.increase', { name: item.name })}
-                disabled={item.quantity >= MAX_LIST_QUANTITY}
-                onPress={() => void run(actions.setQuantity(item.id, item.quantity + 1))}
-              />
-              <IconButton
-                icon="trash"
-                label={t('lists.remove', { name: item.name })}
-                onPress={() => void run(actions.removeItem(item.id))}
-              />
+              {reordering ? (
+                <>
+                  <IconButton
+                    testID={`list-up-${i}`}
+                    icon="up"
+                    label={t('lists.moveUp', { name: item.name })}
+                    disabled={i === 0}
+                    onPress={() => void run(actions.moveItem(item.id, -1))}
+                  />
+                  <IconButton
+                    testID={`list-down-${i}`}
+                    icon="down"
+                    label={t('lists.moveDown', { name: item.name })}
+                    disabled={i === list.items.length - 1}
+                    onPress={() => void run(actions.moveItem(item.id, 1))}
+                  />
+                </>
+              ) : (
+                <>
+                  <IconButton
+                    icon="minus"
+                    label={t('lists.decrease', { name: item.name })}
+                    disabled={item.quantity <= 1}
+                    onPress={() => void run(actions.setQuantity(item.id, item.quantity - 1))}
+                  />
+                  <IconButton
+                    icon="plus"
+                    label={t('lists.increase', { name: item.name })}
+                    disabled={item.quantity >= MAX_LIST_QUANTITY}
+                    onPress={() => void run(actions.setQuantity(item.id, item.quantity + 1))}
+                  />
+                  <IconButton
+                    icon="trash"
+                    label={t('lists.remove', { name: item.name })}
+                    onPress={() => void run(actions.removeItem(item.id))}
+                  />
+                </>
+              )}
             </View>
           </View>
         ))}

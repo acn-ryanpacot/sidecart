@@ -317,7 +317,9 @@
     "keepReceipts": "Keep receipt photos",
     "keepReceiptsHint": "Off: photos are read on the phone, then deleted.",
     "account": "Account and sync",
-    "accountSignedIn": "Account and sync · signed in"
+    "accountSignedIn": "Account and sync · signed in",
+    "levelNotification": "Level-up notification",
+    "levelNotificationHint": "Tells you when you reach a new level while SideCart isn't open, for example after a sync."
   },
   "levels": {
     "title": "Levels",
@@ -577,7 +579,11 @@
     "noList": "No list",
     "questLog": "Quest log: {{name}}",
     "questLogCount": "{{done}} of {{total}} found",
-    "tickHint": "Opens the add item screen with this item filled in"
+    "tickHint": "Opens the add item screen with this item filled in",
+    "reorder": "Reorder items",
+    "reorderDone": "Done reordering",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down"
   },
   "putBack": {
     "title": "Back under budget",
@@ -701,7 +707,10 @@
     "left": "{{amount}} left at {{store}}",
     "over": "{{amount}} over budget at {{store}}",
     "body_one": "{{spent}} of {{budget}} · {{count}} item",
-    "body_other": "{{spent}} of {{budget}} · {{count}} items"
+    "body_other": "{{spent}} of {{budget}} · {{count}} items",
+    "levelChannel": "Level ups",
+    "levelTitle": "Level {{level}}! You're a {{name}} now",
+    "levelBody": "You unlocked {{unlocks}}. Open SideCart to see them."
   },
   "account": {
     "title": "Account and sync",

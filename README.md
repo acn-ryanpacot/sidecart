@@ -71,6 +71,7 @@ maestro test maestro/resume-after-kill.yaml
 maestro test maestro/airplane-mode.yaml
 maestro test maestro/scan-flow.yaml      # types a barcode through the scanner's fallback
 maestro test maestro/level-up.yaml        # crosses level 2 and checks the celebration shows once
+maestro test maestro/level-tools.yaml     # one big run to level 5, then price history, spending, themes
 ```
 
 ## Build

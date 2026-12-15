@@ -30,6 +30,8 @@ export interface AppSettings {
   budgetNotification: boolean;
   /** Keep receipt photos taken at checkout (off: photos are discarded after reading). */
   keepReceiptPhotos: boolean;
+  /** E3: notify when a level is reached while the app isn't on screen. */
+  levelUpNotification: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -47,6 +49,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   monthlyBudgetMinor: 0,
   budgetNotification: false,
   keepReceiptPhotos: false,
+  levelUpNotification: false,
 };
 
 interface SettingsState {

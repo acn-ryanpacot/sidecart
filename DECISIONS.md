@@ -176,8 +176,8 @@ approved by the product owner on 2026-12-12 before Phase 1 started.
 - **Side quests (F1)** are picked when starting a run (level 2): No snacks, Beat last time (needs a
   finished run at that store), Coupon hunter (2+ discounts; the run coupon counts as one) and Stick
   to the list (needs a list). They give XP and count toward Quest Master, never savings. A quest is
-  judged at checkout and again if that run's total is edited. Editing an older run does not
-  re-judge a later run's "Beat last time".
+  judged at checkout and again if that run's total is edited. Editing a run's total also
+  re-judges the next run at that store if its quest was "Beat last time" (added 2026-12-15).
 - **XP** is only shown on the Side quests screen and the result screen. It does not affect levels,
   which stay based on savings as the spec says.
 - **Savings trend chart** is drawn with `react-native-svg` (already installed), not `victory-native`
@@ -200,8 +200,8 @@ approved by the product owner on 2026-12-12 before Phase 1 started.
   tax is added on top. One tap removes them, with one undo for all.
 - **Usuals (F4)** are products bought on 2 or more finished runs at the same store, shown as
   one-tap chips on a blank add screen with the price paid there last. They are not level-gated.
-- **Not done in Phase 3:** the level-up notification (E3: tell the user they levelled up when the
-  app was in the background) needs notifications and moves to Phase 4b. Lists have no reordering yet.
+- **Done later (2026-12-15):** the level-up notification (E3) and reordering list items; see
+  "Leftovers finished" below.
 
 ## Phase 4a: levels 3–5 tools, monthly budget, budget notification (2026-12-14)
 
@@ -250,8 +250,8 @@ approved by the product owner on 2026-12-12 before Phase 1 started.
   turned on. One ongoing, silent notification (low-importance channel) updated in place while a run
   is active, with Add item and Scan buttons; cleared when the run ends. Not level-gated. iOS gets a
   Live Activity later.
-- **Not done in 4a:** a Maestro flow for the level 3–5 screens (they need seeded level data);
-  splash screen artwork; the level-up notification (E3), which moves to 4b.
+- **Done later (2026-12-15):** a Maestro flow for the level 3–5 screens, splash screen artwork
+  and the level-up notification (E3); see "Leftovers finished" below.
 
 ## Phase 4b-1: sign-in and sync across your own phones (2026-12-14)
 
@@ -373,8 +373,27 @@ badges, levels, side quests and the monthly budget follow the person, not the ho
   2-second target needs two phones. The household rules are checked in `npm run test:server`
   and the app side against the in-memory fake server.
 
-## Not in Phase 1
+## Leftovers finished (2026-12-15)
 
-Streaks, chart, badges, goals, side quests, lists arrived in Phase 3; Phase 4a is above. Sign-in and
-sync (Phase 4b-1) are above; households and shared live runs (4b-2) are still to come. Scanning, Open Food Facts and duplicate-scan
-handling arrived in Phase 2.
+- **Level-up notification (E3):** when a level is reached while SideCart isn't on screen (for
+  example a sync brings in a run finished on another of your phones), a local notification
+  names the level and what it unlocks; tapping it opens the dashboard, where the celebration
+  shows. On screen, the celebration covers it and nothing is sent. Several levels at once give
+  one notification, for the highest. It's a setting, **Level-up notification**, off by default
+  and asking for notification permission when turned on, like the budget notification: asking
+  out of the blue on first launch would be a worse first impression. Android only for now;
+  its own "Level ups" channel at normal importance. Never throws.
+- **Reordering list items:** a **Reorder items** button on a list switches each row's
+  quantity and delete buttons for move up / move down buttons. Buttons rather than drag and
+  drop: they work with screen readers and need no new library. A move rewrites positions
+  0, 1, 2… but only for rows whose position changed, which also untangles ties that two phones
+  adding items at once can leave. A run started from the list follows the new order.
+- **"Beat last time" after edits:** see Phase 3 above.
+- **Splash screen:** `expo-splash-screen` (added; SDK-matched) shows the cart-and-coin mark
+  from the app icon: white on Quest blue (`#3550E6`) in light mode, gold on the dark
+  background (`#12112A`) in dark mode. The images are the adaptive-icon foregrounds, so the
+  mark sits inside Android 12+'s round icon mask. The splash now stays up until the database
+  and fonts are ready, replacing the spinner that used to flash. Needs a new development
+  build to show.
+- **Maestro:** `maestro/level-tools.yaml` reaches level 5 in one run and opens price history,
+  spending by category and themes. Like the other flows, it hasn't run yet: no emulator here.

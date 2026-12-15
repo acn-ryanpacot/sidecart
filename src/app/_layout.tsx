@@ -8,6 +8,7 @@ import {
 } from '@expo-google-fonts/nunito';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +26,10 @@ import { AppText, Button } from '@/shared/ui/primitives';
 import { fonts, spacing, useTheme } from '@/shared/ui/theme';
 
 export const unstable_settings = { anchor: 'index' };
+
+// Keep the native splash up until the database and fonts are ready, instead of flashing a
+// spinner. Called at module scope, as expo-splash-screen asks.
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {
   const { t } = useTranslation();
@@ -62,6 +67,11 @@ export default function RootLayout() {
     };
   }, [attempt]);
 
+  const loading = !initError && (!ready || (!fontsLoaded && !fontError));
+  useEffect(() => {
+    if (!loading) SplashScreen.hide();
+  }, [loading]);
+
   if (initError) {
     return (
       <View
@@ -85,7 +95,7 @@ export default function RootLayout() {
     );
   }
 
-  if (!ready || (!fontsLoaded && !fontError)) {
+  if (loading) {
     return (
       <View
         style={{

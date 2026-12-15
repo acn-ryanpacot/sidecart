@@ -19,5 +19,6 @@ export function useListActions() {
     setQuantity: listsService.setListItemQuantity,
     toggleItem: listsService.toggleListItem,
     removeItem: listsService.removeListItem,
+    moveItem: listsService.moveListItem,
   };
 }

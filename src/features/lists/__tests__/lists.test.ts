@@ -1,8 +1,10 @@
 import { getRunOutcome } from '@/features/levels/services/engagementService';
 import * as run from '@/features/run/services/runService';
 import * as storeService from '@/features/settings/services/storeService';
+import { getDatabase } from '@/shared/db/database';
 import { seedCategories } from '@/shared/db/repositories/categoriesRepo';
 import * as engagementRepo from '@/shared/db/repositories/engagementRepo';
+import { shoppingListItems } from '@/shared/db/schema';
 import { setNow } from '@/shared/lib/clock';
 import { DEFAULT_SETTINGS, useSettingsStore } from '@/shared/state/settingsStore';
 import { createTestDb } from '@/test/testDb';
@@ -121,6 +123,51 @@ describe('shopping lists', () => {
     await run.addItem(runId, item({ name: 'Chips' }));
     await run.finishRun(runId, 30_000);
     expect((await getRunOutcome(runId))?.questCompleted).toBe(false);
+  });
+});
+
+describe('reordering list items', () => {
+  const names = async (id: string) => (await lists.getListDetail(id)).items.map((i) => i.name);
+
+  it('moves an item up or down, and stays put at either end', async () => {
+    await unlockScout();
+    const id = await lists.createList('Weekly', sm);
+    for (const n of ['Eggs', 'Milk', 'Rice']) await lists.addListItem(id, n);
+    const [eggs, , rice] = (await lists.getListDetail(id)).items;
+    await lists.moveListItem(rice!.id, -1);
+    expect(await names(id)).toEqual(['Eggs', 'Rice', 'Milk']);
+    await lists.moveListItem(eggs!.id, 1);
+    expect(await names(id)).toEqual(['Rice', 'Eggs', 'Milk']);
+    await lists.moveListItem(rice!.id, -1);
+    expect(await names(id)).toEqual(['Rice', 'Eggs', 'Milk']);
+    // A new item still goes to the end.
+    await lists.addListItem(id, 'Bread');
+    expect(await names(id)).toEqual(['Rice', 'Eggs', 'Milk', 'Bread']);
+  });
+
+  it('sorts out tied positions (as sync can leave them) on the next move', async () => {
+    await unlockScout();
+    const id = await lists.createList('Weekly', sm);
+    for (const n of ['Eggs', 'Milk', 'Rice']) await lists.addListItem(id, n);
+    const items = (await lists.getListDetail(id)).items;
+    // Two phones each added an item at the same position.
+    await getDatabase().update(shoppingListItems).set({ sortOrder: 0 });
+    const before = await names(id);
+    await lists.moveListItem(items[2]!.id, -1);
+    const after = await names(id);
+    expect(after).toHaveLength(3);
+    expect(after.indexOf('Rice')).toBe(before.indexOf('Rice') - 1);
+  });
+
+  it('follows the new order in a run that uses the list', async () => {
+    await unlockScout();
+    const id = await lists.createList('Weekly', sm);
+    for (const n of ['Eggs', 'Milk']) await lists.addListItem(id, n);
+    const milk = (await lists.getListDetail(id)).items[1]!;
+    await lists.moveListItem(milk.id, -1);
+    const runId = await run.startRun(sm, 500_000, { listId: id });
+    const view = await run.getRunView(runId);
+    expect(view.list?.items.map((i) => i.name)).toEqual(['Milk', 'Eggs']);
   });
 });
 

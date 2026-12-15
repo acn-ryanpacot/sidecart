@@ -2,6 +2,7 @@ import { computeCheckout } from '@/domain/savings';
 import { getRunView, type RunView } from '@/features/run/services/runService';
 import { SAVINGS_CAP_BPS } from '@/features/levels/levels.config';
 import { evaluateEngagement, judgeQuest } from '@/features/levels/services/engagementService';
+import * as engagementRepo from '@/shared/db/repositories/engagementRepo';
 import * as runsRepo from '@/shared/db/repositories/runsRepo';
 import { AppError } from '@/shared/lib/errors';
 import { notifyDataChanged } from '@/shared/state/dataStore';
@@ -43,6 +44,11 @@ export async function editActualTotal(runId: string, actualMinor: number): Promi
   // Savings, streak, quest, badges and level all follow the new total; levels and
   // badges already earned are kept (B3).
   await judgeQuest(runId);
+  // The next run at this store compared itself with this total for "Beat last time".
+  if (run.completedAt !== null) {
+    const next = await engagementRepo.nextCompletedAtStore(run.storeId, run.completedAt);
+    if (next?.questId === 'beatLastTime') await judgeQuest(next.id);
+  }
   await evaluateEngagement();
   notifyDataChanged();
 }

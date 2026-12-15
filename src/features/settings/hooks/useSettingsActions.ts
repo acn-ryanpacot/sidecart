@@ -12,6 +12,7 @@ import { AppError } from '@/shared/lib/errors';
 import * as backupService from '../services/backupService';
 import { updateSettings } from '../services/settingsService';
 import * as storeService from '../services/storeService';
+import { levelNotificationSupported } from '@/features/levels/services/levelNotification';
 
 export function useStores() {
   return useAsyncData(storeService.listStores, []);
@@ -54,6 +55,12 @@ export function useSettingsActions() {
     setBudgetNotification: async (on: boolean) => {
       if (on && !(await requestNotificationPermission())) throw new AppError('permissionDenied');
       await updateSettings({ budgetNotification: on });
+    },
+    levelNotificationSupported,
+    /** E3: same permission as the budget notification. */
+    setLevelUpNotification: async (on: boolean) => {
+      if (on && !(await requestNotificationPermission())) throw new AppError('permissionDenied');
+      await updateSettings({ levelUpNotification: on });
     },
   };
 }

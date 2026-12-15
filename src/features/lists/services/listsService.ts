@@ -122,6 +122,20 @@ export async function toggleListItem(itemId: string) {
   notifyDataChanged();
 }
 
+/** Moves an item one place up (-1) or down (+1) in its list. No-op at either end. */
+export async function moveListItem(itemId: string, direction: -1 | 1) {
+  const item = await listsRepo.getListItem(itemId);
+  if (!item) throw new AppError('itemInvalid');
+  const ids = (await listsRepo.listItems(item.listId)).map((i) => i.id);
+  const from = ids.indexOf(itemId);
+  const to = from + direction;
+  if (from < 0 || to < 0 || to >= ids.length) return;
+  ids.splice(to, 0, ...ids.splice(from, 1));
+  await listsRepo.setListItemOrder(ids);
+  await listsRepo.touchList(item.listId);
+  notifyDataChanged();
+}
+
 export async function removeListItem(itemId: string) {
   await listsRepo.deleteListItem(itemId);
   notifyDataChanged();

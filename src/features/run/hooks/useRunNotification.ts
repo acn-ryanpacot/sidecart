@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { LEVEL_UP_DATA } from '@/features/levels/services/levelNotification';
 import { useMoney } from '@/shared/hooks/useMoney';
 import { logger } from '@/shared/lib/logger';
 import { useDataStore } from '@/shared/state/dataStore';
@@ -73,7 +74,13 @@ export function useRunNotification(): void {
   useEffect(() => {
     if (!supported) return;
     const open = (response: Notifications.NotificationResponse | null) => {
-      const runId = response?.notification.request.content.data?.runId;
+      const data = response?.notification.request.content.data;
+      // E3: a level-up notification opens the dashboard, where the celebration shows.
+      if (data?.[LEVEL_UP_DATA] !== undefined) {
+        router.navigate('/');
+        return;
+      }
+      const runId = data?.runId;
       if (typeof runId !== 'string') return;
       router.navigate({ pathname: '/run/[runId]', params: { runId } });
       if (response?.actionIdentifier === ACTION_ADD) {

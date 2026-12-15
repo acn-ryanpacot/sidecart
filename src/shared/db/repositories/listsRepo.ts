@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, isNull, max, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, max, sql } from 'drizzle-orm';
 
 import { now, stamps } from '../../lib/clock';
 import { getDatabase } from '../database';
@@ -130,6 +130,27 @@ export async function deleteListItem(id: string): Promise<void> {
     .update(shoppingListItems)
     .set({ deletedAt: t, updatedAt: t })
     .where(eq(shoppingListItems.id, id));
+}
+
+/**
+ * Gives the items `ids` the positions 0, 1, 2… in that order. Only rows whose position
+ * changes are written, so a move touches as few rows as possible for sync.
+ */
+export async function setListItemOrder(ids: readonly string[]): Promise<void> {
+  const db = getDatabase();
+  const current = await db
+    .select({ id: shoppingListItems.id, sortOrder: shoppingListItems.sortOrder })
+    .from(shoppingListItems)
+    .where(inArray(shoppingListItems.id, [...ids]));
+  const was = new Map(current.map((r) => [r.id, r.sortOrder]));
+  const t = now();
+  for (const [i, id] of ids.entries()) {
+    if (was.get(id) === i) continue;
+    await db
+      .update(shoppingListItems)
+      .set({ sortOrder: i, updatedAt: t })
+      .where(eq(shoppingListItems.id, id));
+  }
 }
 
 /** Unticks every item, so the list is fresh for the next run. */

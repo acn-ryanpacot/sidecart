@@ -1,0 +1,104 @@
+# Levels 3–5 tools (Phase 4a): one big run reaches level 5, then price history,
+# spending by category and themes open and work.
+# Run: maestro test maestro/level-tools.yaml   (needs a dev build installed on a device/emulator)
+appId: com.sqd.sidecart
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: onboarding-currency-input
+- eraseText
+- inputText: PHP
+- tapOn:
+    id: onboarding-next
+- tapOn:
+    id: store-name
+- inputText: SM Supermarket
+- tapOn:
+    id: onboarding-finish
+# Budget ₱60,000, spend ₱100: ₱18,000 counts (30% cap), past the ₱15,000 for level 5.
+- tapOn:
+    id: start-run
+- tapOn:
+    id: key-6
+- tapOn:
+    id: key-0
+- tapOn:
+    id: key-0
+- tapOn:
+    id: key-0
+- tapOn:
+    id: key-0
+- tapOn:
+    id: start-run-confirm
+- tapOn:
+    id: add-item
+- tapOn:
+    id: item-name
+- inputText: Eggs
+- tapOn:
+    id: item-price
+- inputText: '100'
+- tapOn:
+    id: item-add
+- tapOn:
+    id: finish-run
+- tapOn:
+    id: checkout-skip
+# One celebration covers every level crossed, listing the new tools.
+- assertVisible:
+    id: level-up
+- assertVisible:
+    id: unlocked-priceHistory
+- assertVisible:
+    id: unlocked-categorySpending
+- scrollUntilVisible:
+    element:
+      id: unlocked-themes
+- tapOn:
+    id: level-up-continue
+- tapOn:
+    id: result-home
+- assertVisible: Level 5 · Champion
+
+# Level 3: price history remembers what Eggs cost at SM.
+- tapOn:
+    id: open-features
+- tapOn:
+    id: feature-priceHistory
+- assertVisible:
+    id: prices-screen
+- tapOn:
+    id: priced-Eggs
+- assertVisible:
+    id: product-prices
+- assertVisible:
+    id: store-prices-SM Supermarket
+- back
+- back
+
+# Level 4: spending by category shows this month's ₱100.
+- tapOn:
+    id: feature-categorySpending
+- assertVisible:
+    id: spending-screen
+- assertVisible:
+    id: spending-total
+- back
+
+# Level 5: switching the colour theme sticks.
+- scrollUntilVisible:
+    element:
+      id: feature-themes
+- tapOn:
+    id: feature-themes
+- assertVisible:
+    id: appearance-screen
+- tapOn:
+    id: theme-palengke
+- assertVisible:
+    id: theme-palengke
+    selected: true
+- back
+- back
+- assertVisible: Level 5 · Champion

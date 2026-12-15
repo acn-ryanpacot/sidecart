@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, isNotNull, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 
 import { now, stamps } from '../../lib/clock';
 import { getDatabase } from '../database';
@@ -96,6 +96,29 @@ export async function countScannedItems(): Promise<number> {
 }
 
 /** Actual total of the completed run at a store just before `beforeCompletedAt`. */
+/** The person's next finished run at a store after `afterCompletedAt`, if any. */
+export async function nextCompletedAtStore(
+  storeId: string,
+  afterCompletedAt: number,
+): Promise<{ id: string; questId: string | null } | undefined> {
+  const rows = await getDatabase()
+    .select({ id: runs.id, questId: runs.questId })
+    .from(runs)
+    .where(
+      and(
+        eq(runs.storeId, storeId),
+        eq(runs.status, 'completed'),
+        isNull(runs.deletedAt),
+        isNotNull(runs.completedAt),
+        gt(runs.completedAt, afterCompletedAt),
+        await myRunsOnly(),
+      ),
+    )
+    .orderBy(asc(runs.completedAt))
+    .limit(1);
+  return rows[0];
+}
+
 export async function previousActualAtStore(
   storeId: string,
   beforeCompletedAt: number,

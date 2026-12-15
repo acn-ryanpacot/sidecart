@@ -197,6 +197,21 @@ describe('side quests', () => {
     expect((await getRunOutcome(second.id))?.questCompleted).toBe(false);
   });
 
+  it("re-judges the next run's Beat last time when an earlier total is edited", async () => {
+    await unlockScout();
+    const first = await trip(100_000, 80_000);
+    const second = await trip(100_000, 79_000, { questId: 'beatLastTime' });
+    const third = await trip(100_000, 78_000, { questId: 'beatLastTime' });
+    expect((await getRunOutcome(second.id))?.questCompleted).toBe(true);
+    // The first receipt was really ₱700: the second run no longer beat it.
+    await editActualTotal(first.id, 70_000);
+    expect((await getRunOutcome(second.id))?.questCompleted).toBe(false);
+    // Only the very next run compares with the first; the third still beat the second.
+    expect((await getRunOutcome(third.id))?.questCompleted).toBe(true);
+    await editActualTotal(first.id, 90_000);
+    expect((await getRunOutcome(second.id))?.questCompleted).toBe(true);
+  });
+
   it('needs level 2', async () => {
     await expect(run.startRun(storeId, 1000, { questId: 'noSnacks' })).rejects.toMatchObject({
       code: 'featureLocked',

@@ -32,6 +32,22 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
+    [
+      // The cart-and-coin mark from the app icon, on the hero colour of each theme mode.
+      // The images are the adaptive-icon foregrounds, so the mark sits inside Android 12+'s
+      // round splash-icon mask.
+      'expo-splash-screen',
+      {
+        image: './assets/android-icon-foreground.png',
+        imageWidth: 240,
+        resizeMode: 'contain',
+        backgroundColor: '#3550E6',
+        dark: {
+          image: './assets/icons/android-foreground-night.png',
+          backgroundColor: '#12112A',
+        },
+      },
+    ],
     'expo-sqlite',
     'expo-localization',
     'expo-font',
